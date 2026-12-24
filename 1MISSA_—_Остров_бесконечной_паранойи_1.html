@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1MISSA — Остров бесконечной паранойи</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-obsidian: #050506;
+            --bg-panel: #0c0c0f;
+            --crimson: #e11d48;
+            --crimson-glow: rgba(225, 29, 72, 0.45);
+            --off-white: #e5e5e5;
+            --muted: #73737d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-obsidian);
+            color: var(--off-white);
+            font-family: 'IBM Plex Mono', monospace;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .font-serif-display {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* CRT Scanlines & Vignette */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+            box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Subtle Film Grain */
+        .noise-bg {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 59;
+            opacity: 0.035;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.6) 0.5px, transparent 0.5px);
+            background-size: 3px 3px;
+            animation: grainShift 0.25s steps(2) infinite;
+        }
+
+        @keyframes grainShift {
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(-1px, 1px); }
+            100% { transform: translate(1px, -1px); }
+        }
+
+        /* Chromatic Aberration Glitch Text */
+        .glitch {
+            position: relative;
+            display: inline-block;
+        }
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 rgba(225, 29, 72, 0.85);
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+            animation: glitchTop 3.2s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: 2px 0 rgba(56, 189, 248, 0.45);
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+            animation: glitchBottom 2.6s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitchTop {
+            0%, 92% { transform: translate(0); opacity: 0; }
+            93% { transform: translate(-3px, -1px); opacity: 0.9; }
+            95% { transform: translate(2px, 1px); opacity: 0.7; }
+            97% { transform: translate(-1px, 0); opacity: 0.9; }
+            100% { transform: translate(0); opacity: 0; }
+        }
+        @keyframes glitchBottom {
+            0%, 90% { transform: translate(0); opacity: 0; }
+            91% { transform: translate(3px, 1px); opacity: 0.85; }
+            94% { transform: translate(-2px, -1px); opacity: 0.7; }
+            98% { transform: translate(1px, 1px); opacity: 0.8; }
+            100% { transform: translate(0); opacity: 0; }
+        }
+
+        /* 3D Tilting Album Cover */
+        .cover-stage {
+            perspective: 1100px;
+        }
+        .album-cover {
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out, box-shadow 0.3s ease;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 40px rgba(225, 29, 72, 0.15);
+        }
+        .album-cover-q {
+            transform: translateZ(48px);
+            text-shadow: 0 0 35px rgba(225, 29, 72, 0.65), 0 0 80px rgba(225, 29, 72, 0.25);
+        }
+
+        /* Smooth View Transitions */
+        .view-section {
+            display: none;
+            animation: fadeInView 0.38s ease forwards;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes fadeInView {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tracklist row flicker */
+        .track-row:hover .track-title {
+            color: #fff;
+            text-shadow: -1px 0 var(--crimson), 1px 0 rgba(56, 189, 248, 0.5);
+        }
+
+        /* Waltz Beat Ring */
+        @keyframes beatPulse {
+            0% { transform: scale(0.92); opacity: 0.7; }
+            50% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(0.92); opacity: 0.7; }
+        }
+        .beat-ring-active {
+            animation: beatPulse 0.45s ease;
+        }
+
+        /* Floating Atmospheric Words */
+        @keyframes driftFloat {
+            0% { transform: translate(0, 0); opacity: 0.7; }
+            50% { transform: translate(6px, -10px); opacity: 1; }
+            100% { transform: translate(0, 0); opacity: 0.7; }
+        }
+        .drift-word {
+            animation: driftFloat 5.5s ease-in-out infinite;
+        }
+
+        /* Island Map Ping */
+        @keyframes mapPing {
+            0% { transform: scale(1); opacity: 0.9; }
+            100% { transform: scale(2.8); opacity: 0; }
+        }
+        .ping-circle {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: mapPing 2.2s ease-out infinite;
+        }
+
+        /* Fullscreen VHS Release Date Static */
+        .vhs-bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.14);
+            animation: vhsSweep 6s linear infinite;
+        }
+        @keyframes vhsSweep {
+            0% { top: -5%; }
+            100% { top: 105%; }
+        }
+
+        /* Minimal Audio Equalizer Bars */
+        @keyframes eqBounce {
+            0%, 100% { height: 22%; }
+            50% { height: 100%; }
+        }
+        .eq-bar {
+            width: 3px;
+            border-radius: 9999px;
+            background: var(--crimson);
+            height: 22%;
+            transition: height 0.15s ease;
+        }
+        .eq-playing .eq-bar {
+            animation: eqBounce 0.7s ease-in-out infinite;
+        }
+        .eq-playing .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+        .eq-playing .eq-bar:nth-child(3) { animation-delay: 0.34s; }
+        .eq-playing .eq-bar:nth-child(4) { animation-delay: 0.12s; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050506; }
+        ::-webkit-scrollbar-thumb { background: #26262e; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+    </style>
+</head>
+<body class="selection:bg-rose-600/40 selection:text-white">
+    <div class="crt-overlay"></div>
+    <div class="noise-bg"></div>
+
+    <!-- HEADER & NAVIGATION -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#050506]/85 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <button onclick="navigate('home')" class="flex items-center gap-2.5 group text-left">
+                <span class="w-2 h-2 rounded-full bg-rose-600 shadow-[0_0_10px_#e11d48] animate-pulse"></span>
+                <span class="font-bold tracking-[0.22em] text-sm sm:text-base text-white group-hover:text-rose-400 transition-colors">1MISSA</span>
+            </button>
+
+            <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="navigate('home')" id="nav-home" class="nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-white bg-white/10 border border-white/15 transition-all whitespace-nowrap">
+                    Главная
+                </button>
+                <button onclick="navigate('tracklist')" id="nav-tracklist" class="nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-neutral-400 hover:text-white border border-transparent hover:border-white/15 transition-all whitespace-nowrap">
+                    Треклист
+                </button>
+                <button onclick="openReleaseFullscreen()" id="nav-release" class="nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-neutral-400 hover:text-rose-400 border border-transparent hover:border-rose-500/30 transition-all whitespace-nowrap">
+                    Дата выхода
+                </button>
+                <button onclick="openPromoModal()" id="nav-teaser" class="nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-rose-400 hover:text-white border border-rose-500/30 hover:bg-rose-500/15 transition-all whitespace-nowrap">
+                    Тизер
+                </button>
+                <button onclick="navigate('games')" id="nav-games" class="nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-neutral-400 hover:text-white border border-transparent hover:border-white/15 transition-all whitespace-nowrap">
+                    Мини-игры
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10">
+
+        <!-- 1. ГЛАВНАЯ (HOME) -->
+        <section id="view-home" class="view-section active">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center min-h-[72vh]">
+                <!-- Left Copy -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left order-2 lg:order-1">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded border border-rose-500/30 bg-rose-500/10 text-[11px] tracking-[0.25em] uppercase text-rose-400">
+                        <span>VHS-Архив №01</span>
+                        <span class="opacity-40">|</span>
+                        <span>Статус: Засекречено</span>
+                    </div>
+
+                    <h1 class="font-serif-display text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.08] tracking-tight text-white">
+                        <span class="block text-rose-500 text-2xl sm:text-3xl font-mono tracking-[0.28em] mb-2">1MISSA —</span>
+                        <span class="glitch" data-text="Остров бесконечной паранойи">Остров бесконечной паранойи</span>
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-neutral-400 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                        Двадцать зашифрованных дорожек, забытый бальный зал и радиосигнал, который никто не должен был услышать. Восстановите файлы архива, чтобы узнать правду об острове.
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+                        <button onclick="navigate('tracklist')" class="px-5 py-3 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold tracking-widest uppercase shadow-[0_0_25px_rgba(225,29,72,0.35)] transition-all">
+                            Открыть треклист
+                        </button>
+                        <button onclick="openReleaseFullscreen()" class="px-5 py-3 rounded border border-white/20 hover:border-rose-500/60 bg-white/[0.03] hover:bg-rose-500/10 text-neutral-200 text-xs sm:text-sm font-semibold tracking-widest uppercase transition-all">
+                            Дата выхода
+                        </button>
+                        <button onclick="openPromoModal()" class="px-5 py-3 rounded border border-rose-500/50 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-white text-xs sm:text-sm font-semibold tracking-widest uppercase transition-all">
+                            ▶ Промо-ролик
+                        </button>
+                        <button onclick="navigate('games')" class="px-5 py-3 rounded border border-white/20 hover:border-white/50 bg-transparent text-neutral-300 hover:text-white text-xs sm:text-sm font-semibold tracking-widest uppercase transition-all">
+                            Мини-игры
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Interactive 3D Cover -->
+                <div class="lg:col-span-5 flex justify-center order-1 lg:order-2">
+                    <div class="cover-stage w-full max-w-[340px] sm:max-w-[380px] aspect-square">
+                        <div id="album-cover" class="album-cover relative w-full h-full rounded-xl border border-white/15 bg-gradient-to-br from-[#0e0e13] via-[#070709] to-[#190509] flex items-center justify-center cursor-crosshair overflow-hidden select-none">
+                            <!-- Corner archive marks -->
+                            <span class="absolute top-4 left-4 text-[10px] tracking-[0.2em] text-neutral-500">REC ●</span>
+                            <span class="absolute top-4 right-4 text-[10px] tracking-[0.2em] text-neutral-500">1MISSA</span>
+                            <span class="absolute bottom-4 left-4 text-[10px] tracking-[0.2em] text-neutral-500">20 TRACKS</span>
+                            <span id="cover-release-date" class="absolute bottom-4 right-4 text-[10px] tracking-[0.2em] text-rose-500/80 glitch" data-text="XX.XX.2027">XX.XX.2027</span>
+
+                            <!-- Subtle grid inside cover -->
+                            <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 28px 28px;"></div>
+
+                            <!-- Glowing Question Mark -->
+                            <div class="album-cover-q font-serif-display text-[190px] sm:text-[220px] font-bold leading-none text-white glitch" data-text="?">
+                                ?
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ТРЕКЛИСТ (TRACKLIST) -->
+        <section id="view-tracklist" class="view-section">
+            <div class="border-b border-white/10 pb-5 mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <p class="text-[11px] tracking-[0.25em] text-rose-500 uppercase mb-1">Аудио-реестр альбома</p>
+                    <h2 class="font-serif-display text-3xl sm:text-4xl font-bold text-white tracking-wide">Треклист <span class="text-neutral-500 font-mono text-lg">[20]</span></h2>
+                </div>
+                <p class="text-xs text-neutral-400">Нажмите на любую запись, чтобы запросить доступ</p>
+            </div>
+
+            <!-- Access Denied Status Panel -->
+            <div id="access-panel" class="hidden mb-6 p-4 rounded-lg border border-rose-500/50 bg-rose-950/25 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold tracking-widest uppercase">Ошибка 403</span>
+                    <p class="text-xs sm:text-sm text-rose-200">
+                        <span class="font-bold">ДОСТУП ЗАКРЫТ:</span> <span id="access-track-label">Трек #01</span> зашифрован до официального релиза <span class="text-white font-semibold">XX.XX.2027</span>.
+                    </p>
+                </div>
+                <button onclick="document.getElementById('access-panel').classList.add('hidden')" class="text-xs text-neutral-400 hover:text-white px-2">✕</button>
+            </div>
+
+            <!-- 20 Tracks Grid -->
+            <div id="tracklist-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- 3. МИНИ-ИГРЫ И СЕКРЕТНЫЙ АРХИВ (MINI-GAMES) -->
+        <section id="view-games" class="view-section">
+            <div class="border-b border-white/10 pb-5 mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <p class="text-[11px] tracking-[0.25em] text-rose-500 uppercase mb-1">Интерактивный терминал</p>
+                    <h2 class="font-serif-display text-3xl sm:text-4xl font-bold text-white tracking-wide">Мини-игры и Секретный архив</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="px-3.5 py-2 rounded border border-rose-500/35 bg-rose-500/10 text-xs tracking-widest uppercase text-neutral-200">
+                        Открыто секретов: <span id="secrets-counter" class="text-rose-400 font-bold">0 / 4</span>
+                    </div>
+                    <button onclick="openArchiveModal()" class="px-4 py-2 rounded border border-white/25 hover:border-rose-500 bg-white/[0.04] hover:bg-rose-500/15 text-xs font-semibold tracking-widest uppercase text-white transition-all">
+                        Секретный архив
+                    </button>
+                </div>
+            </div>
+
+            <!-- Difficulty Selector -->
+            <div class="mb-6 p-3.5 rounded-lg border border-white/10 bg-[#0b0b0e] flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs tracking-widest uppercase text-neutral-400">Уровень сложности (влияет на все игры):</span>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setDifficulty('easy')" id="diff-easy" class="px-3.5 py-1.5 rounded border border-rose-500 bg-rose-500/20 text-white text-xs font-semibold uppercase tracking-wider transition-all">
+                        Легкий
+                    </button>
+                    <button onclick="setDifficulty('medium')" id="diff-medium" class="px-3.5 py-1.5 rounded border border-white/15 bg-black text-neutral-400 hover:text-white text-xs font-semibold uppercase tracking-wider transition-all">
+                        Средний
+                    </button>
+                    <button onclick="setDifficulty('nightmare')" id="diff-nightmare" class="px-3.5 py-1.5 rounded border border-white/15 bg-black text-neutral-400 hover:text-white text-xs font-semibold uppercase tracking-wider transition-all">
+                        Кошмар
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Tabs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6">
+                <button onclick="switchGame('protocol')" id="gtab-protocol" class="p-3 rounded-lg border border-rose-500 bg-rose-500/15 text-left transition-all">
+                    <div class="flex items-center justify-between text-[10px] tracking-widest uppercase text-rose-400 mb-1">
+                        <span>Архив 01</span>
+                        <span id="badge-protocol">🔒</span>
+                    </div>
+                    <div class="text-xs font-semibold text-white">Дешифровка протокола</div>
+                </button>
+                <button onclick="switchGame('waltz')" id="gtab-waltz" class="p-3 rounded-lg border border-white/15 bg-[#0b0b0e] hover:border-white/30 text-left transition-all">
+                    <div class="flex items-center justify-between text-[10px] tracking-widest uppercase text-neutral-400 mb-1">
+                        <span>Архив 02</span>
+                        <span id="badge-waltz">🔒</span>
+                    </div>
+                    <div class="text-xs font-semibold text-neutral-200">Ритм пустого зала</div>
+                </button>
+                <button onclick="switchGame('sector')" id="gtab-sector" class="p-3 rounded-lg border border-white/15 bg-[#0b0b0e] hover:border-white/30 text-left transition-all">
+                    <div class="flex items-center justify-between text-[10px] tracking-widest uppercase text-neutral-400 mb-1">
+                        <span>Архив 03</span>
+                        <span id="badge-sector">🔒</span>
+                    </div>
+                    <div class="text-xs font-semibold text-neutral-200">Сектор поиска</div>
+                </button>
+                <button onclick="switchGame('barrier')" id="gtab-barrier" class="p-3 rounded-lg border border-white/15 bg-[#0b0b0e] hover:border-white/30 text-left transition-all">
+                    <div class="flex items-center justify-between text-[10px] tracking-widest uppercase text-neutral-400 mb-1">
+                        <span>Архив 04</span>
+                        <span id="badge-barrier">🔒</span>
+                    </div>
+                    <div class="text-xs font-semibold text-neutral-200">Шумовой барьер</div>
+                </button>
+            </div>
+
+            <!-- GAME 1: ДЕШИФРОВКА ПРОТОКОЛА -->
+            <div id="game-protocol" class="game-panel p-5 sm:p-7 rounded-xl border border-white/10 bg-[#0b0b0e]">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div>
+                        <p class="text-[10px] tracking-[0.25em] text-rose-500 uppercase">Награда: Досье создателей альбома</p>
+                        <h3 class="font-serif-display text-2xl sm:text-3xl font-bold text-white">Дешифровка протокола</h3>
+                        <p class="text-xs text-neutral-400 mt-1">Запомните и повторите последовательность вспышек. Узлы: Легкий (4), Средний (6), Кошмар (9).</p>
+                    </div>
+                    <button onclick="startProtocolGame()" class="px-5 py-2.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-widest transition-all">
+                        Начать
+                    </button>
+                </div>
+                <div class="text-center mb-5 text-xs tracking-widest uppercase text-neutral-300">
+                    Статус: <span id="protocol-status" class="text-rose-400">ОЖИДАНИЕ ЗАПУСКА</span>
+                </div>
+                <div id="protocol-grid" class="grid gap-3 max-w-md mx-auto">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- GAME 2: РИТМ ПУСТОГО ЗАЛА -->
+            <div id="game-waltz" class="game-panel hidden p-5 sm:p-7 rounded-xl border border-white/10 bg-[#0b0b0e]">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div>
+                        <p class="text-[10px] tracking-[0.25em] text-rose-500 uppercase">Награда: Вальс который так и никто не станцевал))))</p>
+                        <h3 class="font-serif-display text-2xl sm:text-3xl font-bold text-white">Ритм пустого зала</h3>
+                        <p class="text-xs text-neutral-400 mt-1">Вальс на три счёта (1 — 2 — 3). Нажимайте <span class="text-white font-semibold">ПРОБЕЛ</span> или кнопку ровно на сильную долю <span class="text-rose-400 font-bold">1</span>.</p>
+                    </div>
+                    <button onclick="startWaltzGame()" class="px-5 py-2.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-widest transition-all">
+                        Запустить вальс
+                    </button>
+                </div>
+                <div class="max-w-md mx-auto text-center py-4">
+                    <div class="flex items-center justify-center gap-5 mb-6">
+                        <div id="wbeat-1" class="w-20 h-20 rounded-full border-2 border-white/15 flex items-center justify-center font-serif-display text-4xl text-neutral-600 transition-all">1</div>
+                        <div id="wbeat-2" class="w-16 h-16 rounded-full border border-white/15 flex items-center justify-center font-serif-display text-3xl text-neutral-600 transition-all">2</div>
+                        <div id="wbeat-3" class="w-16 h-16 rounded-full border border-white/15 flex items-center justify-center font-serif-display text-3xl text-neutral-600 transition-all">3</div>
+                    </div>
+                    <p id="waltz-feedback" class="text-xs tracking-widest uppercase text-neutral-400 h-6 mb-4">ПОПАДАНИЙ: 0 / 5</p>
+                    <button onclick="hitWaltzBeat()" class="w-full py-4 rounded-lg border border-rose-500/60 bg-rose-500/15 hover:bg-rose-500/30 active:scale-[0.98] text-white font-bold tracking-[0.22em] uppercase text-sm transition-all">
+                        ТАК! (ПРОБЕЛ)
+                    </button>
+                </div>
+            </div>
+
+            <!-- GAME 3: СЕКТОР ПОИСКА -->
+            <div id="game-sector" class="game-panel hidden p-5 sm:p-7 rounded-xl border border-white/10 bg-[#0b0b0e]">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div>
+                        <p class="text-[10px] tracking-[0.25em] text-rose-500 uppercase">Награда: Интерактивная карта острова</p>
+                        <h3 class="font-serif-display text-2xl sm:text-3xl font-bold text-white">Сектор поиска</h3>
+                        <p class="text-xs text-neutral-400 mt-1">Найдите все скрытые маяки сигнала (✓) и не попадите в ловушки помех (⚠).</p>
+                    </div>
+                    <button onclick="startSectorGame()" class="px-5 py-2.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-widest transition-all">
+                        Новый скан
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-6 text-xs tracking-widest uppercase text-neutral-400 mb-4">
+                    <span>Маяков осталось: <span id="sector-beacons-left" class="text-white font-bold">—</span></span>
+                    <span>Статус: <span id="sector-status" class="text-rose-400">ГОТОВ К СКАНУ</span></span>
+                </div>
+                <div id="sector-grid" class="grid gap-2 max-w-md mx-auto">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- GAME 4: ШУМОВОЙ БАРЬЕР -->
+            <div id="game-barrier" class="game-panel hidden p-5 sm:p-7 rounded-xl border border-white/10 bg-[#0b0b0e]">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div>
+                        <p class="text-[10px] tracking-[0.25em] text-rose-500 uppercase">Награда: Промо-ролик альбома</p>
+                        <h3 class="font-serif-display text-2xl sm:text-3xl font-bold text-white">Шумовой барьер</h3>
+                        <p class="text-xs text-neutral-400 mt-1">Подавляйте появляющиеся аномалии, пока шкала шума не заполнилась до 100%.</p>
+                    </div>
+                    <button onclick="startBarrierGame()" class="px-5 py-2.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-widest transition-all">
+                        Старт
+                    </button>
+                </div>
+                <div class="flex items-center justify-between text-xs tracking-widest uppercase text-neutral-400 mb-2">
+                    <span>Подавлено: <span id="barrier-score" class="text-rose-400 font-bold">0 / 6</span></span>
+                    <span id="barrier-status">НАЖМИТЕ СТАРТ</span>
+                </div>
+                <!-- Noise Bar -->
+                <div class="w-full h-2.5 rounded-full bg-black border border-white/15 overflow-hidden mb-3">
+                    <div id="barrier-noise-fill" class="h-full bg-rose-600 transition-all duration-150" style="width: 0%;"></div>
+                </div>
+                <div id="barrier-arena" class="relative w-full h-64 sm:h-72 rounded-xl border border-white/15 bg-black overflow-hidden">
+                    <!-- Spawned targets go here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/10 mt-12 py-6 pb-24 sm:pb-8 px-4 text-center text-[11px] tracking-[0.22em] uppercase text-neutral-500 relative z-10">
+        © 2027 1MISSA — ОСТРОВ БЕСКОНЕЧНОЙ ПАРАНОЙИ. ВСЕ ЗАПИСИ ЗАСЕКРЕЧЕНЫ.
+    </footer>
+
+    <!-- FLOATING DARK AMBIENT AUDIO PLAYER -->
+    <div id="audio-widget" class="fixed bottom-4 right-4 z-40 w-[272px] sm:w-[300px] rounded-xl border border-white/15 bg-[#09090d]/90 backdrop-blur-md p-3 shadow-[0_12px_40px_rgba(0,0,0,0.85)]">
+        <div class="flex items-center justify-between gap-2.5 mb-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <button id="audio-toggle-btn" onclick="toggleAudio()" title="Включить / Пауза" class="shrink-0 w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-xs font-bold shadow-[0_0_15px_rgba(225,29,72,0.45)] transition-all">
+                    ▶
+                </button>
+                <div class="min-w-0">
+                    <div class="text-[9px] tracking-[0.22em] uppercase text-rose-400">Саундтрек</div>
+                    <div id="audio-status-label" class="text-[11px] text-neutral-300 truncate">Нажмите для запуска</div>
+                </div>
+            </div>
+            <!-- Minimal Equalizer -->
+            <div id="audio-eq" class="flex items-end gap-0.5 h-5 shrink-0 pr-1">
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <select id="audio-track-select" onchange="selectAudioTrack(this.value)" class="flex-1 min-w-0 bg-black border border-white/15 rounded px-2 py-1 text-[10px] text-neutral-200 focus:outline-none focus:border-rose-500">
+                <option value="0">01. Маяк (Dark Drone)</option>
+                <option value="1">02. Бальный зал (Eerie Waltz)</option>
+                <option value="2">03. Шум архива (VHS Tension)</option>
+            </select>
+            <input id="audio-volume" type="range" min="0" max="1" step="0.02" value="0.35" oninput="setAudioVolume(this.value)" class="w-16 accent-rose-600 cursor-pointer" title="Громкость">
+        </div>
+    </div>
+
+    <!-- PROMO TEASER MODAL -->
+    <div id="promo-modal" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="relative w-full max-w-3xl rounded-xl border border-rose-500/50 bg-[#050507] p-4 sm:p-6 shadow-[0_0_80px_rgba(225,29,72,0.28)]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                <div>
+                    <p class="text-[10px] tracking-[0.28em] text-rose-500 uppercase">Официальный тизер // VHS-04</p>
+                    <h2 class="font-serif-display text-xl sm:text-2xl font-bold text-white tracking-wide">Промо-ролик альбома</h2>
+                </div>
+                <button onclick="closePromoModal()" class="px-3 py-1.5 rounded border border-white/20 hover:border-rose-500 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-white transition-all">
+                    Закрыть ✕
+                </button>
+            </div>
+            <div class="relative rounded-lg overflow-hidden border border-white/15 bg-black aspect-video">
+                <canvas id="promo-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+                <span id="promo-time-label" class="text-[11px] font-mono tracking-widest text-neutral-400">00:00 / 00:16</span>
+                <button onclick="startPromoTeaser()" class="px-4 py-2 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-widest transition-all">
+                    ↻ Повторить ролик
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULLSCREEN RELEASE DATE OVERLAY -->
+    <div id="release-overlay" class="hidden fixed inset-0 z-50 bg-[#040405] flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+        <div class="vhs-bar"></div>
+        <div class="absolute top-6 left-6 text-[11px] tracking-[0.25em] text-neutral-500 uppercase">VHS // PLAY ► 1MISSA</div>
+        <div class="absolute top-6 right-6 text-[11px] tracking-[0.25em] text-rose-500 uppercase animate-pulse">● LIVE</div>
+
+        <p class="text-xs sm:text-sm tracking-[0.35em] text-neutral-400 uppercase mb-4">Дата выхода альбома</p>
+        <div id="release-date-main" class="font-serif-display text-6xl sm:text-8xl md:text-9xl font-bold tracking-wider text-white glitch mb-6" data-text="XX.XX.2027">
+            XX.XX.2027
+        </div>
+        <div id="cryptic-timer" class="font-mono text-sm sm:text-base tracking-[0.3em] text-rose-500 mb-10">
+            00:00:00:00 // СИГНАЛ НЕСТАБИЛЕН
+        </div>
+
+        <button onclick="closeReleaseFullscreen()" class="px-6 py-3 rounded border border-white/25 hover:border-rose-500 bg-white/[0.04] hover:bg-rose-500/15 text-xs font-semibold tracking-[0.22em] uppercase text-white transition-all">
+            ← Вернуться на сайт
+        </button>
+    </div>
+
+    <!-- SECRET ARCHIVE MODAL -->
+    <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl border border-rose-500/40 bg-[#09090c] p-5 sm:p-8 shadow-[0_0_60px_rgba(225,29,72,0.22)]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                <div>
+                    <p class="text-[10px] tracking-[0.3em] text-rose-500 uppercase">Расшифрованные материалы</p>
+                    <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-white tracking-wide">Секретный архив</h2>
+                </div>
+                <button onclick="closeArchiveModal()" class="px-3.5 py-2 rounded border border-white/20 hover:border-rose-500 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-white transition-all">
+                    Закрыть ✕
+                </button>
+            </div>
+            <div id="archive-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================
+           1. NAVIGATION & 3D COVER
+        ============================ */
+        function navigate(view) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(`view-${view}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.className = 'nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-neutral-400 hover:text-white border border-transparent hover:border-white/15 transition-all whitespace-nowrap';
+            });
+            const activeBtn = document.getElementById(`nav-${view}`);
+            if (activeBtn) {
+                activeBtn.className = 'nav-btn px-3 py-1.5 rounded text-xs sm:text-[13px] tracking-wider uppercase text-white bg-white/10 border border-white/15 transition-all whitespace-nowrap';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Interactive 3D tilt for cover
+        const cover = document.getElementById('album-cover');
+        if (cover) {
+            cover.addEventListener('mousemove', (e) => {
+                const rect = cover.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width - 0.5;
+                const y = (e.clientY - rect.top) / rect.height - 0.5;
+                cover.style.transform = `rotateY(${x * 24}deg) rotateX(${-y * 24}deg)`;
+            });
+            cover.addEventListener('mouseleave', () => {
+                cover.style.transform = 'rotateY(0deg) rotateX(0deg)';
+            });
+        }
+
+        /* ============================
+           2. TRACKLIST (20 TRACKS)
+        ============================ */
+        const featTracks = new Set([4, 7, 11, 14, 18, 20]);
+
+        function renderTracklist() {
+            const grid = document.getElementById('tracklist-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 20; i++) {
+                const num = String(i).padStart(2, '0');
+                const hasFeat = featTracks.has(i);
+                const row = document.createElement('button');
+                row.className = 'track-row w-full text-left p-3.5 rounded-lg border border-white/10 bg-[#0b0b0e] hover:border-rose-500/50 hover:bg-rose-500/[0.06] flex items-center justify-between gap-3 transition-all group';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3.5">
+                        <span class="text-xs font-mono text-rose-500/80">${num}</span>
+                        <span class="track-title font-mono text-sm tracking-widest text-neutral-200 transition-all">
+                            ??? ${hasFeat ? '<span class="text-neutral-500 group-hover:text-rose-400">feat. ???</span>' : ''}
+                        </span>
+                    </div>
+                    <span class="text-[10px] tracking-widest uppercase text-neutral-600 group-hover:text-rose-400 transition-colors">LOCKED</span>
+                `;
+                row.addEventListener('mouseenter', () => {
+                    const titleEl = row.querySelector('.track-title');
+                    const orig = titleEl.innerHTML;
+                    titleEl.textContent = hasFeat ? '#$% feat. !@?' : '█▓▒';
+                    setTimeout(() => { titleEl.innerHTML = orig; }, 95);
+                });
+                row.addEventListener('click', () => {
+                    document.getElementById('access-track-label').textContent = `Трек #${num}`;
+                    document.getElementById('access-panel').classList.remove('hidden');
+                });
+                grid.appendChild(row);
+            }
+        }
+
+        /* ============================
+           3. FULLSCREEN RELEASE DATE & GLOBAL GLITCH DATE
+        ============================ */
+        let timerInterval = null;
+        let currentGlitchDate = 'XX.XX.2027';
+
+        function generateGlitchDate() {
+            // Periodically snap back to the canonical XX.XX.2027
+            if (Math.random() < 0.32) return 'XX.XX.2027';
+            const presets = ['04.19.2027', '29.08.2027', '13.11.2027', '00.00.2027', '17.02.2027', '07.31.2027', 'XX.09.2027', '12.XX.2027'];
+            if (Math.random() < 0.45) {
+                return presets[Math.floor(Math.random() * presets.length)];
+            }
+            const d1 = Math.floor(Math.random() * 10);
+            const d2 = Math.floor(Math.random() * 10);
+            const m1 = Math.floor(Math.random() * 10);
+            const m2 = Math.floor(Math.random() * 10);
+            const glitchYear = Math.random() < 0.25
+                ? `20${Math.floor(Math.random() * 10)}${Math.floor(Math.random() * 10)}`
+                : '2027';
+            return `${d1}${d2}.${m1}${m2}.${glitchYear}`;
+        }
+
+        function startGlobalDateGlitch() {
+            const coverDate = document.getElementById('cover-release-date');
+            const mainDate = document.getElementById('release-date-main');
+
+            const tick = () => {
+                currentGlitchDate = generateGlitchDate();
+                const isGlitched = currentGlitchDate !== 'XX.XX.2027';
+                const offsetX = isGlitched ? (Math.random() - 0.5) * 6 : 0;
+
+                [coverDate, mainDate].forEach(el => {
+                    if (!el) return;
+                    el.textContent = currentGlitchDate;
+                    el.setAttribute('data-text', currentGlitchDate);
+                    el.style.transform = isGlitched ? `translateX(${offsetX}px)` : '';
+                    el.style.textShadow = isGlitched
+                        ? '-2px 0 rgba(225, 29, 72, 0.9), 2px 0 rgba(56, 189, 248, 0.8)'
+                        : '';
+                });
+
+                const nextDelay = isGlitched ? 75 + Math.random() * 110 : 180 + Math.random() * 320;
+                setTimeout(tick, nextDelay);
+            };
+            tick();
+        }
+
+        function openReleaseFullscreen() {
+            document.getElementById('release-overlay').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            startCrypticTimer();
+        }
+
+        function closeReleaseFullscreen() {
+            document.getElementById('release-overlay').classList.add('hidden');
+            document.body.style.overflow = '';
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function startCrypticTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            const el = document.getElementById('cryptic-timer');
+            const glitchChars = ['X', '0', '7', '?', '█', '9', '1'];
+            timerInterval = setInterval(() => {
+                const now = new Date();
+                const d = String(Math.floor(Math.random() * 99)).padStart(2, '0');
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+                const sym = glitchChars[Math.floor(Math.random() * glitchChars.length)];
+                el.textContent = `${d}${sym}:${h}:${m}:${s} // СИГНАЛ НЕСТАБИЛЕН`;
+            }, 350);
+        }
+
+        /* ============================
+           4. REWARDS & DIFFICULTY
+        ============================ */
+        let currentDifficulty = 'easy';
+        const STORAGE_KEY = '1missa_island_secrets_v2';
+        let unlocked = {
+            protocol: false,
+            waltz: false,
+            sector: false,
+            barrier: false
+        };
+
+        function loadRewards() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) unlocked = { ...unlocked, ...JSON.parse(saved) };
+            } catch (e) {}
+            updateRewardsUI();
+        }
+
+        function unlockReward(key) {
+            unlocked[key] = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked)); } catch (e) {}
+            updateRewardsUI();
+            openArchiveModal(key);
+        }
+
+        function updateRewardsUI() {
+            const count = Object.values(unlocked).filter(Boolean).length;
+            document.getElementById('secrets-counter').textContent = `${count} / 4`;
+            ['protocol', 'waltz', 'sector', 'barrier'].forEach(k => {
+                const b = document.getElementById(`badge-${k}`);
+                if (b) b.textContent = unlocked[k] ? '✓' : '🔒';
+            });
+        }
+
+        function setDifficulty(level) {
+            currentDifficulty = level;
+            ['easy', 'medium', 'nightmare'].forEach(l => {
+                const btn = document.getElementById(`diff-${l}`);
+                if (l === level) {
+                    btn.className = 'px-3.5 py-1.5 rounded border border-rose-500 bg-rose-500/20 text-white text-xs font-semibold uppercase tracking-wider transition-all';
+                } else {
+                    btn.className = 'px-3.5 py-1.5 rounded border border-white/15 bg-black text-neutral-400 hover:text-white text-xs font-semibold uppercase tracking-wider transition-all';
+                }
+            });
+            renderProtocolGrid();
+            startSectorGame();
+        }
+
+        function switchGame(id) {
+            document.querySelectorAll('.game-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`game-${id}`).classList.remove('hidden');
+
+            ['protocol', 'waltz', 'sector', 'barrier'].forEach(k => {
+                const tab = document.getElementById(`gtab-${k}`);
+                if (k === id) {
+                    tab.className = 'p-3 rounded-lg border border-rose-500 bg-rose-500/15 text-left transition-all';
+                } else {
+                    tab.className = 'p-3 rounded-lg border border-white/15 bg-[#0b0b0e] hover:border-white/30 text-left transition-all';
+                }
+            });
+        }
+
+        /* ============================
+           5. SECRET ARCHIVE MODAL
+        ============================ */
+        const mapDescriptions = {
+            'lighthouse': 'Маяк 1MISSA — Высокая бетонная башня на скале. Каждую ночь в 03:17 луч гаснет ровно на 11 секунд.',
+            'ballroom': 'Бальный зал — Заброшенный второй этаж пансионата. Патефон до сих пор крутит вальс на три счёта.',
+            'studio': 'Заброшенная студия — Здесь записывались 20 дорожек альбома. На плёнках слышен шум прибоя, хотя окна замурованы.',
+            'exclusion': 'Зона отчуждения — Южный берег острова. Компасы сбиваются, а диктофоны сами включаются на запись.'
+        };
+
+        function selectMapPoint(key) {
+            const box = document.getElementById('map-location-info');
+            if (box) box.textContent = mapDescriptions[key] || '';
+        }
+
+        function openArchiveModal(highlightKey = null) {
+            const container = document.getElementById('archive-cards');
+            const items = [
+                {
+                    key: 'protocol',
+                    title: '01. Досье создателей',
+                    hint: 'Пройдите «Дешифровку протокола»',
+                    html: `
+                        <p class="text-xs text-neutral-400 mb-3">Участники закрытой студийной сессии:</p>
+                        <div class="space-y-2 text-xs sm:text-sm">
+                            <div class="p-2.5 rounded bg-black border border-white/10">
+                                <div class="flex justify-between font-bold text-white"><span>1MISSA</span><span class="text-rose-400 text-[10px] uppercase">Голос / Идея</span></div>
+                                <p class="text-neutral-500 text-xs mt-1">Архитектор концепции острова и всех 20 зашифрованных историй.</p>
+                            </div>
+                            <div class="p-2.5 rounded bg-black border border-white/10">
+                                <div class="flex justify-between font-bold text-white"><span>dj maag</span><span class="text-rose-400 text-[10px] uppercase">Саунд / Сведение</span></div>
+                                <p class="text-neutral-500 text-xs mt-1">Отвечает за плотный аналоговый шум, перегруз и глубину пространства.</p>
+                            </div>
+                            <div class="p-2.5 rounded bg-black border border-white/10">
+                                <div class="flex justify-between font-bold text-white"><span>17blessine</span><span class="text-rose-400 text-[10px] uppercase">Продакшн</span></div>
+                                <p class="text-neutral-500 text-xs mt-1">Тёмные гармонии и мелодии, звучащие как далёкое радио из тумана.</p>
+                            </div>
+                            <div class="p-2.5 rounded bg-black border border-white/10">
+                                <div class="flex justify-between font-bold text-white"><span>WAKE UP F1LTHY</span><span class="text-rose-400 text-[10px] uppercase">Спец. продакшн</span></div>
+                                <p class="text-neutral-500 text-xs mt-1">Секретный вклад в самую агрессивную и тревожную часть архива.</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    key: 'waltz',
+                    title: '02. Вальс который так и никто не станцевал))))',
+                    hint: 'Пройдите «Ритм пустого зала»',
+                    html: `
+                        <div class="p-3.5 rounded bg-black border border-rose-500/30 font-serif-display text-base sm:text-lg leading-relaxed text-neutral-200 space-y-2 italic">
+                            <p>Паркет ещё хранит тепло чужих шагов,<br>хоть двери заперты уже который год.</p>
+                            <p>В пустом зале кружится пыль под тусклой лампой,<br>и игла упрямо отсчитывает: раз — два — три.</p>
+                            <p class="text-rose-400 not-italic font-mono text-xs pt-1">Здесь никого нет. Но приглашение всё ещё в силе.</p>
+                        </div>
+                    `
+                },
+                {
+                    key: 'sector',
+                    title: '03. Карта острова',
+                    hint: 'Пройдите «Сектор поиска»',
+                    html: `
+                        <div class="rounded-lg border border-white/15 bg-black p-2">
+                            <svg viewBox="0 0 360 210" class="w-full h-auto">
+                                <rect width="360" height="210" fill="#050506"/>
+                                <path d="M55,115 C45,70 95,30 160,35 C225,40 285,28 310,80 C330,115 295,175 225,180 C165,185 70,170 55,115 Z" fill="#12080b" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 3"/>
+                                <!-- Clickable Points -->
+                                <g onclick="selectMapPoint('lighthouse')" class="cursor-pointer">
+                                    <circle cx="105" cy="85" r="6" fill="#e11d48"/>
+                                    <circle cx="105" cy="85" r="6" fill="none" stroke="#e11d48" class="ping-circle"/>
+                                    <text x="116" y="88" fill="#fff" font-size="9" font-family="monospace">Маяк 1MISSA</text>
+                                </g>
+                                <g onclick="selectMapPoint('ballroom')" class="cursor-pointer">
+                                    <circle cx="220" cy="78" r="6" fill="#e11d48"/>
+                                    <text x="192" y="65" fill="#fff" font-size="9" font-family="monospace">Бальный зал</text>
+                                </g>
+                                <g onclick="selectMapPoint('studio')" class="cursor-pointer">
+                                    <circle cx="168" cy="128" r="6" fill="#e11d48"/>
+                                    <circle cx="168" cy="128" r="6" fill="none" stroke="#e11d48" class="ping-circle" style="animation-delay:0.8s"/>
+                                    <text x="122" y="148" fill="#fff" font-size="9" font-family="monospace">Заброшенная студия</text>
+                                </g>
+                                <g onclick="selectMapPoint('exclusion')" class="cursor-pointer">
+                                    <circle cx="268" cy="132" r="6" fill="#e11d48"/>
+                                    <text x="215" y="164" fill="#fb7185" font-size="9" font-family="monospace">Зона отчуждения</text>
+                                </g>
+                            </svg>
+                            <p id="map-location-info" class="text-[11px] text-neutral-400 mt-2 px-1 min-h-[32px]">Нажмите на любую красную точку на карте, чтобы прочитать отчёт.</p>
+                        </div>
+                    `
+                },
+                {
+                    key: 'barrier',
+                    title: '04. Промо-ролик альбома',
+                    hint: 'Пройдите «Шумовой барьер»',
+                    html: `
+                        <div class="space-y-3">
+                            <div class="relative rounded-lg overflow-hidden border border-rose-500/40 bg-black aspect-video">
+                                <canvas id="archive-promo-canvas" class="w-full h-full block"></canvas>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[10px] tracking-widest uppercase text-neutral-400">1MISSA — Остров бесконечной паранойи</span>
+                                <button onclick="startPromoTeaser('archive-promo-canvas')" class="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold uppercase tracking-widest transition-all">
+                                    ▶ Воспроизвести
+                                </button>
+                            </div>
+                        </div>
+                    `
+                }
+            ];
+
+            container.innerHTML = items.map(item => {
+                const isOpen = unlocked[item.key];
+                const isHi = highlightKey === item.key;
+                return `
+                    <div class="p-4 rounded-xl border ${isHi ? 'border-rose-400 ring-1 ring-rose-500/40' : (isOpen ? 'border-rose-500/40' : 'border-white/10 opacity-70')} bg-[#0e0e12]">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h3 class="font-serif-display text-lg font-bold text-white leading-tight">${item.title}</h3>
+                            <span class="shrink-0 text-[10px] px-2 py-0.5 rounded uppercase tracking-widest ${isOpen ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-white/5 text-neutral-500 border border-white/10'}">
+                                ${isOpen ? 'Открыто' : 'Закрыто'}
+                            </span>
+                        </div>
+                        ${isOpen ? item.html : `<p class="text-xs text-neutral-500 py-8 text-center uppercase tracking-widest">🔒 ${item.hint}</p>`}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('archive-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            if (unlocked.barrier && document.getElementById('archive-promo-canvas')) {
+                startPromoTeaser('archive-promo-canvas');
+            }
+        }
+
+        function closeArchiveModal() {
+            document.getElementById('archive-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            stopPromoTeaser();
+        }
+
+        /* ============================
+           5B. CINEMATIC PROMO TEASER CANVAS
+        ============================ */
+        let promoRaf = null;
+        let promoStart = 0;
+        let activePromoCanvasId = 'promo-canvas';
+        const PROMO_DURATION_MS = 16000;
+
+        // Preload artist photo for the VHS teaser
+        const promoPhoto = new Image();
+        let promoPhotoLoaded = false;
+        promoPhoto.onload = () => { promoPhotoLoaded = true; };
+        promoPhoto.onerror = () => { promoPhotoLoaded = false; };
+        promoPhoto.src = '1000108920.png';
+
+        function drawPromoPhoto(ctx, w, h, progress, isGlitch, intensity = 0.58) {
+            if (!promoPhotoLoaded) {
+                // Atmospheric fallback vignette with subtle light beam
+                const fallbackGrad = ctx.createRadialGradient(w * 0.65, h * 0.25, 10, w * 0.5, h * 0.5, w * 0.75);
+                fallbackGrad.addColorStop(0, `rgba(225, 29, 72, ${0.22 * intensity})`);
+                fallbackGrad.addColorStop(0.5, `rgba(28, 18, 24, ${0.6 * intensity})`);
+                fallbackGrad.addColorStop(1, '#040406');
+                ctx.fillStyle = fallbackGrad;
+                ctx.fillRect(0, 0, w, h);
+                return;
+            }
+
+            ctx.save();
+            // Smooth Ken Burns zoom
+            const zoom = 1.04 + progress * 0.14;
+            const imgAspect = promoPhoto.width / promoPhoto.height;
+            const canvasAspect = w / h;
+            let drawW, drawH;
+            if (imgAspect > canvasAspect) {
+                drawH = h * zoom;
+                drawW = drawH * imgAspect;
+            } else {
+                drawW = w * zoom;
+                drawH = drawW / imgAspect;
+            }
+            const dx = (w - drawW) / 2;
+            const dy = (h - drawH) / 2;
+
+            ctx.globalAlpha = intensity;
+            ctx.filter = 'contrast(1.22) brightness(0.76) saturate(0.78)';
+            ctx.drawImage(promoPhoto, dx, dy, drawW, drawH);
+
+            // Chromatic / VHS glitch slices on peak frames
+            if (isGlitch) {
+                const sliceCount = 4;
+                for (let i = 0; i < sliceCount; i++) {
+                    const sy = Math.random() * h;
+                    const sh = 6 + Math.random() * 24;
+                    const shift = (Math.random() - 0.5) * 32;
+                    ctx.globalAlpha = 0.35;
+                    ctx.drawImage(ctx.canvas, 0, sy, w, sh, shift, sy, w, sh);
+                }
+                // Subtle crimson wash
+                ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            ctx.filter = 'none';
+            ctx.restore();
+
+            // Dark moody radial vignette so typography stays sharp
+            const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.15, w / 2, h / 2, w * 0.7);
+            vig.addColorStop(0, 'rgba(4, 4, 6, 0.18)');
+            vig.addColorStop(1, 'rgba(4, 4, 6, 0.88)');
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, w, h);
+        }
+
+        function openPromoModal() {
+            document.getElementById('promo-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            startPromoTeaser('promo-canvas');
+        }
+
+        function closePromoModal() {
+            document.getElementById('promo-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            stopPromoTeaser();
+        }
+
+        function stopPromoTeaser() {
+            if (promoRaf) {
+                cancelAnimationFrame(promoRaf);
+                promoRaf = null;
+            }
+        }
+
+        function startPromoTeaser(canvasId = 'promo-canvas') {
+            stopPromoTeaser();
+            activePromoCanvasId = canvasId;
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+            promoStart = performance.now();
+            renderPromoFrame(promoStart);
+        }
+
+        function renderPromoFrame(now) {
+            const canvas = document.getElementById(activePromoCanvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const elapsed = (now - promoStart) % PROMO_DURATION_MS;
+            const t = elapsed / 1000;
+
+            const timeLabel = document.getElementById('promo-time-label');
+            if (timeLabel && activePromoCanvasId === 'promo-canvas') {
+                timeLabel.textContent = `00:${String(Math.floor(t)).padStart(2, '0')} / 00:16`;
+            }
+
+            // Obsidian background + subtle crimson pulse
+            const pulse = 0.08 + 0.06 * Math.sin(t * 2.4);
+            const grad = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.65);
+            grad.addColorStop(0, `rgba(120, 12, 34, ${pulse})`);
+            grad.addColorStop(1, '#040406');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Occasional strobe flicker
+            if (Math.random() < 0.04) {
+                ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // Scanlines
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+            for (let y = 0; y < h; y += 6) {
+                ctx.fillRect(0, y, w, 1);
+            }
+
+            // Glitch slice offset
+            const isGlitch = Math.random() < 0.09;
+            const gx = isGlitch ? (Math.random() - 0.5) * 18 : 0;
+
+            // Scene timeline (16s loop)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const titleSize = Math.floor(w * 0.065);
+            const subSize = Math.floor(w * 0.028);
+
+            const drawGlitchText = (text, x, y, font, color) => {
+                ctx.font = font;
+                if (isGlitch) {
+                    ctx.fillStyle = 'rgba(225, 29, 72, 0.85)';
+                    ctx.fillText(text, x - 3, y);
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+                    ctx.fillText(text, x + 3, y);
+                }
+                ctx.fillStyle = color;
+                ctx.fillText(text, x, y);
+            };
+
+            if (t < 3.5) {
+                drawPromoPhoto(ctx, w, h, t / 3.5, isGlitch, 0.25);
+                drawGlitchText('1MISSA', w / 2 + gx, h / 2 - subSize * 0.6, `700 ${Math.floor(titleSize * 1.25)}px "IBM Plex Mono", monospace`, '#ffffff');
+                drawGlitchText('ПРЕДСТАВЛЯЕТ', w / 2, h / 2 + subSize * 1.9, `400 ${subSize}px "IBM Plex Mono", monospace`, '#f43f5e');
+            } else if (t < 8.0) {
+                drawPromoPhoto(ctx, w, h, (t - 3.5) / 4.5, isGlitch, 0.72);
+                drawGlitchText('ОСТРОВ БЕСКОНЕЧНОЙ', w / 2 + gx, h / 2 - titleSize * 0.55, `700 ${Math.floor(titleSize * 0.82)}px "Cormorant Garamond", serif`, '#ffffff');
+                drawGlitchText('ПАРАНОЙИ', w / 2 - gx, h / 2 + titleSize * 0.48, `700 ${Math.floor(titleSize * 1.05)}px "Cormorant Garamond", serif`, '#e11d48');
+            } else if (t < 12.2) {
+                drawPromoPhoto(ctx, w, h, (t - 8.0) / 4.2, isGlitch, 0.48);
+                drawGlitchText('ПРИ УЧАСТИИ:', w / 2, h / 2 - subSize * 2.1, `400 ${Math.floor(subSize * 0.85)}px "IBM Plex Mono", monospace`, '#a3a3ad');
+                drawGlitchText('dj maag  •  17blessine', w / 2 + gx, h / 2 - subSize * 0.2, `600 ${Math.floor(subSize * 1.15)}px "IBM Plex Mono", monospace`, '#ffffff');
+                drawGlitchText('WAKE UP F1LTHY', w / 2 - gx, h / 2 + subSize * 1.6, `700 ${Math.floor(subSize * 1.25)}px "IBM Plex Mono", monospace`, '#f43f5e');
+            } else {
+                drawPromoPhoto(ctx, w, h, (t - 12.2) / 3.8, isGlitch, 0.38);
+                drawGlitchText(currentGlitchDate, w / 2 + gx, h / 2 - subSize * 0.5, `700 ${Math.floor(titleSize * 1.25)}px "Cormorant Garamond", serif`, '#ffffff');
+                drawGlitchText('20 ТРЕКОВ // ДОСТУП ЗАКРЫТ', w / 2, h / 2 + subSize * 1.8, `400 ${Math.floor(subSize * 0.9)}px "IBM Plex Mono", monospace`, '#f43f5e');
+            }
+
+            // Corner VHS HUD
+            ctx.textAlign = 'left';
+            ctx.font = `500 ${Math.max(10, Math.floor(w * 0.018))}px "IBM Plex Mono", monospace`;
+            ctx.fillStyle = '#e11d48';
+            ctx.fillText('● REC', 18, 24);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = 'rgba(255,255,255,0.55)';
+            ctx.fillText('VHS // 1MISSA', w - 18, 24);
+
+            // Noise grain specks
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            for (let i = 0; i < 18; i++) {
+                ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+            }
+
+            promoRaf = requestAnimationFrame(renderPromoFrame);
+        }
+
+        /* ============================
+           5C. DARK AMBIENT SOUNDTRACK ENGINE (Web Audio API)
+        ============================ */
+        const AudioEngine = {
+            ctx: null,
+            masterGain: null,
+            isPlaying: false,
+            trackIndex: 0,
+            volume: 0.35,
+            activeNodes: [],
+            intervalId: null,
+            autoStarted: false,
+            trackNames: [
+                '01. Маяк (Dark Drone)',
+                '02. Бальный зал (Eerie Waltz)',
+                '03. Шум архива (VHS Tension)'
+            ],
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0;
+                this.masterGain.connect(this.ctx.destination);
+            },
+
+            stopNodes() {
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+                this.activeNodes.forEach(node => {
+                    try {
+                        if (node.stop) node.stop();
+                        node.disconnect();
+                    } catch (e) {}
+                });
+                this.activeNodes = [];
+            },
+
+            createNoiseBuffer(durationSec = 2) {
+                const bufferSize = this.ctx.sampleRate * durationSec;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                return buffer;
+            },
+
+            buildTrack(idx) {
+                this.stopNodes();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                if (idx === 0) {
+                    // 01. Маяк (Dark Drone)
+                    const freqs = [55, 82.41, 110.5];
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 260;
+                    filter.connect(this.masterGain);
+
+                    freqs.forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = i === 0 ? 'sawtooth' : 'triangle';
+                        osc.frequency.value = f;
+                        g.gain.value = i === 0 ? 0.18 : 0.09;
+                        osc.connect(g);
+                        g.connect(filter);
+                        osc.start();
+                        this.activeNodes.push(osc, g);
+                    });
+
+                    // Slow LFO sweeping filter
+                    const lfo = this.ctx.createOscillator();
+                    const lfoGain = this.ctx.createGain();
+                    lfo.frequency.value = 0.09;
+                    lfoGain.gain.value = 120;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+                    lfo.start();
+                    this.activeNodes.push(lfo, lfoGain, filter);
+                } else if (idx === 1) {
+                    // 02. Бальный зал (Eerie Waltz - 3/4 pattern)
+                    const drone = this.ctx.createOscillator();
+                    const dg = this.ctx.createGain();
+                    drone.type = 'sine';
+                    drone.frequency.value = 65.41; // C2
+                    dg.gain.value = 0.12;
+                    drone.connect(dg);
+                    dg.connect(this.masterGain);
+                    drone.start();
+                    this.activeNodes.push(drone, dg);
+
+                    const waltzNotes = [196.0, 233.08, 261.63, 220.0, 246.94, 293.66];
+                    let step = 0;
+                    const playNote = () => {
+                        if (!this.isPlaying || !this.ctx) return;
+                        const t = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const env = this.ctx.createGain();
+                        const isDownbeat = step % 3 === 0;
+                        osc.type = 'triangle';
+                        osc.frequency.value = waltzNotes[step % waltzNotes.length] * (isDownbeat ? 0.5 : 1);
+                        env.gain.setValueAtTime(0.0001, t);
+                        env.gain.exponentialRampToValueAtTime(isDownbeat ? 0.16 : 0.08, t + 0.05);
+                        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+                        osc.connect(env);
+                        env.connect(this.masterGain);
+                        osc.start(t);
+                        osc.stop(t + 0.9);
+                        step++;
+                    };
+                    playNote();
+                    this.intervalId = setInterval(playNote, 620);
+                } else {
+                    // 03. Шум архива (VHS Tension)
+                    const noiseSrc = this.ctx.createBufferSource();
+                    noiseSrc.buffer = this.createNoiseBuffer(3);
+                    noiseSrc.loop = true;
+
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.value = 480;
+                    bp.Q.value = 1.6;
+
+                    const ng = this.ctx.createGain();
+                    ng.gain.value = 0.16;
+                    noiseSrc.connect(bp);
+                    bp.connect(ng);
+                    ng.connect(this.masterGain);
+                    noiseSrc.start();
+                    this.activeNodes.push(noiseSrc, bp, ng);
+
+                    const sub = this.ctx.createOscillator();
+                    const sg = this.ctx.createGain();
+                    sub.type = 'sine';
+                    sub.frequency.value = 46.25;
+                    sg.gain.value = 0.22;
+                    sub.connect(sg);
+                    sg.connect(this.masterGain);
+                    sub.start();
+                    this.activeNodes.push(sub, sg);
+
+                    this.intervalId = setInterval(() => {
+                        if (!this.isPlaying || !this.ctx) return;
+                        bp.frequency.setTargetAtTime(280 + Math.random() * 900, this.ctx.currentTime, 0.2);
+                    }, 900);
+                }
+
+                this.masterGain.gain.cancelScheduledValues(now);
+                this.masterGain.gain.setTargetAtTime(this.volume, now, 0.25);
+            },
+
+            async play() {
+                this.init();
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') {
+                    await this.ctx.resume();
+                }
+                this.isPlaying = true;
+                this.buildTrack(this.trackIndex);
+                this.updateUI();
+            },
+
+            pause() {
+                if (!this.ctx) return;
+                this.isPlaying = false;
+                this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
+                setTimeout(() => {
+                    if (!this.isPlaying) this.stopNodes();
+                }, 260);
+                this.updateUI();
+            },
+
+            toggle() {
+                if (this.isPlaying) this.pause();
+                else this.play();
+            },
+
+            setTrack(idx) {
+                this.trackIndex = parseInt(idx, 10) || 0;
+                if (this.isPlaying) {
+                    this.buildTrack(this.trackIndex);
+                }
+                this.updateUI();
+            },
+
+            setVolume(val) {
+                this.volume = parseFloat(val);
+                if (this.masterGain && this.isPlaying) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.08);
+                }
+            },
+
+            updateUI() {
+                const btn = document.getElementById('audio-toggle-btn');
+                const status = document.getElementById('audio-status-label');
+                const eq = document.getElementById('audio-eq');
+                if (btn) btn.textContent = this.isPlaying ? '❚❚' : '▶';
+                if (status) status.textContent = this.isPlaying ? this.trackNames[this.trackIndex] : 'Пауза';
+                if (eq) eq.classList.toggle('eq-playing', this.isPlaying);
+            }
+        };
+
+        function toggleAudio() { AudioEngine.toggle(); }
+        function selectAudioTrack(val) { AudioEngine.setTrack(val); }
+        function setAudioVolume(val) { AudioEngine.setVolume(val); }
+
+        // Start ambient soundtrack on first user interaction anywhere on the page
+        document.addEventListener('click', (e) => {
+            if (AudioEngine.autoStarted) return;
+            if (e.target.closest('#audio-widget')) return;
+            AudioEngine.autoStarted = true;
+            AudioEngine.play();
+        }, { once: true });
+
+        /* ============================
+           6. GAME 1: ДЕШИФРОВКА ПРОТОКОЛА
+        ============================ */
+        let protocolSeq = [];
+        let protocolInput = [];
+        let protocolLocked = true;
+
+        function getProtocolNodeCount() {
+            return currentDifficulty === 'easy' ? 4 : (currentDifficulty === 'medium' ? 6 : 9);
+        }
+
+        function renderProtocolGrid() {
+            const count = getProtocolNodeCount();
+            const grid = document.getElementById('protocol-grid');
+            grid.style.gridTemplateColumns = count === 4 ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))';
+            grid.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const btn = document.createElement('button');
+                btn.id = `pnode-${i}`;
+                btn.textContent = String(i + 1).padStart(2, '0');
+                btn.className = 'h-20 sm:h-24 rounded-lg border border-white/15 bg-black font-serif-display text-2xl text-neutral-500 hover:border-white/40 transition-all';
+                btn.onclick = () => pressProtocolNode(i);
+                grid.appendChild(btn);
+            }
+        }
+
+        function startProtocolGame() {
+            const count = getProtocolNodeCount();
+            const seqLen = currentDifficulty === 'easy' ? 4 : (currentDifficulty === 'medium' ? 5 : 7);
+            const speed = currentDifficulty === 'easy' ? 580 : (currentDifficulty === 'medium' ? 430 : 300);
+
+            protocolSeq = Array.from({ length: seqLen }, () => Math.floor(Math.random() * count));
+            protocolInput = [];
+            protocolLocked = true;
+            document.getElementById('protocol-status').textContent = `ЗАПОМИНАЙТЕ (${seqLen} ШАГОВ)...`;
+
+            protocolSeq.forEach((idx, step) => {
+                setTimeout(() => flashProtocolNode(idx, speed * 0.65), step * speed + 300);
+            });
+            setTimeout(() => {
+                protocolLocked = false;
+                document.getElementById('protocol-status').textContent = 'ПОВТОРИТЕ ПОСЛЕДОВАТЕЛЬНОСТЬ';
+            }, protocolSeq.length * speed + 400);
+        }
+
+        function flashProtocolNode(idx, ms = 220) {
+            const el = document.getElementById(`pnode-${idx}`);
+            if (!el) return;
+            el.className = 'h-20 sm:h-24 rounded-lg border border-rose-500 bg-rose-500/35 font-serif-display text-2xl text-white shadow-[0_0_25px_rgba(225,29,72,0.7)] transition-all';
+            setTimeout(() => {
+                el.className = 'h-20 sm:h-24 rounded-lg border border-white/15 bg-black font-serif-display text-2xl text-neutral-500 hover:border-white/40 transition-all';
+            }, ms);
+        }
+
+        function pressProtocolNode(idx) {
+            if (protocolLocked) return;
+            flashProtocolNode(idx, 160);
+            protocolInput.push(idx);
+            const pos = protocolInput.length - 1;
+            if (protocolInput[pos] !== protocolSeq[pos]) {
+                protocolLocked = true;
+                document.getElementById('protocol-status').textContent = 'ОШИБКА! ПОПРОБУЙТЕ ЕЩЁ РАЗ';
+                return;
+            }
+            if (protocolInput.length === protocolSeq.length) {
+                protocolLocked = true;
+                document.getElementById('protocol-status').textContent = 'ПРОТОКОЛ РАСШИФРОВАН!';
+                unlockReward('protocol');
+            }
+        }
+
+        /* ============================
+           7. GAME 2: РИТМ ПУСТОГО ЗАЛА
+        ============================ */
+        let waltzTimer = null;
+        let waltzBeat = 0;
+        let waltzHits = 0;
+        let waltzTarget = 5;
+        let waltzActive = false;
+
+        function startWaltzGame() {
+            if (waltzTimer) clearInterval(waltzTimer);
+            const tempo = currentDifficulty === 'easy' ? 680 : (currentDifficulty === 'medium' ? 500 : 370);
+            waltzTarget = currentDifficulty === 'easy' ? 4 : (currentDifficulty === 'medium' ? 6 : 8);
+            waltzBeat = 0;
+            waltzHits = 0;
+            waltzActive = true;
+            document.getElementById('waltz-feedback').textContent = `ПОПАДАНИЙ: 0 / ${waltzTarget}`;
+
+            waltzTimer = setInterval(() => {
+                waltzBeat = (waltzBeat % 3) + 1;
+                [1, 2, 3].forEach(n => {
+                    const el = document.getElementById(`wbeat-${n}`);
+                    if (n === waltzBeat) {
+                        el.className = n === 1
+                            ? 'w-20 h-20 rounded-full border-2 border-rose-500 bg-rose-500/25 flex items-center justify-center font-serif-display text-4xl text-white shadow-[0_0_25px_rgba(225,29,72,0.75)] beat-ring-active transition-all'
+                            : 'w-16 h-16 rounded-full border border-white/50 bg-white/10 flex items-center justify-center font-serif-display text-3xl text-white transition-all';
+                    } else {
+                        el.className = n === 1
+                            ? 'w-20 h-20 rounded-full border-2 border-white/15 flex items-center justify-center font-serif-display text-4xl text-neutral-600 transition-all'
+                            : 'w-16 h-16 rounded-full border border-white/15 flex items-center justify-center font-serif-display text-3xl text-neutral-600 transition-all';
+                    }
+                });
+            }, tempo);
+        }
+
+        function hitWaltzBeat() {
+            if (!waltzActive) return;
+            const fb = document.getElementById('waltz-feedback');
+            if (waltzBeat === 1) {
+                waltzHits++;
+                fb.textContent = `ТОЧНО! ПОПАДАНИЙ: ${waltzHits} / ${waltzTarget}`;
+                if (waltzHits >= waltzTarget) {
+                    clearInterval(waltzTimer);
+                    waltzActive = false;
+                    fb.textContent = 'ЗАПИСЬ ВАЛЬСА ОТКРЫТА!';
+                    unlockReward('waltz');
+                }
+            } else {
+                fb.textContent = `МИМО! ЖДИТЕ СЧЁТ «1» (${waltzHits} / ${waltzTarget})`;
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !document.getElementById('game-waltz').classList.contains('hidden')) {
+                e.preventDefault();
+                hitWaltzBeat();
+            }
+        });
+
+        /* ============================
+           8. GAME 3: СЕКТОР ПОИСКА
+        ============================ */
+        let sectorTraps = new Set();
+        let sectorBeacons = new Set();
+        let sectorFound = 0;
+        let sectorOver = false;
+
+        function startSectorGame() {
+            const size = currentDifficulty === 'easy' ? 4 : (currentDifficulty === 'medium' ? 5 : 6);
+            const beaconCount = currentDifficulty === 'easy' ? 4 : (currentDifficulty === 'medium' ? 6 : 8);
+            const trapCount = currentDifficulty === 'easy' ? 2 : (currentDifficulty === 'medium' ? 4 : 7);
+            const total = size * size;
+
+            sectorTraps = new Set();
+            sectorBeacons = new Set();
+            while (sectorTraps.size < trapCount) sectorTraps.add(Math.floor(Math.random() * total));
+            while (sectorBeacons.size < beaconCount) {
+                const idx = Math.floor(Math.random() * total);
+                if (!sectorTraps.has(idx)) sectorBeacons.add(idx);
+            }
+
+            sectorFound = 0;
+            sectorOver = false;
+            document.getElementById('sector-beacons-left').textContent = beaconCount;
+            document.getElementById('sector-status').textContent = 'ИЩИТЕ МАЯКИ';
+
+            const grid = document.getElementById('sector-grid');
+            grid.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
+            grid.innerHTML = '';
+
+            for (let i = 0; i < total; i++) {
+                const cell = document.createElement('button');
+                cell.className = 'h-12 sm:h-14 rounded border border-white/15 bg-black hover:border-rose-500/60 text-xs text-neutral-600 transition-all';
+                cell.textContent = '·';
+                cell.onclick = () => {
+                    if (sectorOver || cell.dataset.open === '1') return;
+                    cell.dataset.open = '1';
+                    if (sectorTraps.has(i)) {
+                        sectorOver = true;
+                        cell.className = 'h-12 sm:h-14 rounded border border-rose-500 bg-rose-500/30 text-rose-400 font-bold';
+                        cell.textContent = '⚠';
+                        document.getElementById('sector-status').textContent = 'ЛОВУШКА! ПЕРЕЗАПУСТИТЕ СКАН';
+                    } else if (sectorBeacons.has(i)) {
+                        sectorFound++;
+                        cell.className = 'h-12 sm:h-14 rounded border border-emerald-500/60 bg-emerald-500/15 text-emerald-400 font-bold';
+                        cell.textContent = '✓';
+                        const left = sectorBeacons.size - sectorFound;
+                        document.getElementById('sector-beacons-left').textContent = left;
+                        if (left === 0) {
+                            sectorOver = true;
+                            document.getElementById('sector-status').textContent = 'КАРТА ОСТРОВА РАСШИФРОВАНА!';
+                            unlockReward('sector');
+                        }
+                    } else {
+                        cell.className = 'h-12 sm:h-14 rounded border border-white/5 bg-white/[0.03] text-neutral-500';
+                        cell.textContent = '○';
+                    }
+                };
+                grid.appendChild(cell);
+            }
+        }
+
+        /* ============================
+           9. GAME 4: ШУМОВОЙ БАРЬЕР
+        ============================ */
+        let barrierNoiseTimer = null;
+        let barrierSpawnTimer = null;
+        let barrierNoise = 0;
+        let barrierScore = 0;
+        let barrierTarget = 6;
+        let barrierActive = false;
+
+        function startBarrierGame() {
+            clearInterval(barrierNoiseTimer);
+            clearInterval(barrierSpawnTimer);
+
+            barrierNoise = 0;
+            barrierScore = 0;
+            barrierActive = true;
+            barrierTarget = currentDifficulty === 'easy' ? 6 : (currentDifficulty === 'medium' ? 9 : 12);
+            const spawnMs = currentDifficulty === 'easy' ? 1100 : (currentDifficulty === 'medium' ? 800 : 560);
+            const noiseRate = currentDifficulty === 'easy' ? 1.8 : (currentDifficulty === 'medium' ? 2.8 : 4.2);
+
+            document.getElementById('barrier-score').textContent = `0 / ${barrierTarget}`;
+            document.getElementById('barrier-status').textContent = 'ПОДАВЛЯЙТЕ АНОМАЛИИ!';
+            document.getElementById('barrier-noise-fill').style.width = '0%';
+
+            spawnBarrierAnomaly();
+            barrierSpawnTimer = setInterval(spawnBarrierAnomaly, spawnMs);
+            barrierNoiseTimer = setInterval(() => {
+                if (!barrierActive) return;
+                barrierNoise = Math.min(100, barrierNoise + noiseRate);
+                document.getElementById('barrier-noise-fill').style.width = `${barrierNoise}%`;
+                if (barrierNoise >= 100) {
+                    barrierActive = false;
+                    clearInterval(barrierNoiseTimer);
+                    clearInterval(barrierSpawnTimer);
+                    document.getElementById('barrier-arena').innerHTML = '';
+                    document.getElementById('barrier-status').textContent = 'ШУМ ПЕРЕГРУЗИЛ СИГНАЛ!';
+                }
+            }, 200);
+        }
+
+        function spawnBarrierAnomaly() {
+            if (!barrierActive) return;
+            const arena = document.getElementById('barrier-arena');
+            arena.innerHTML = '';
+            const btn = document.createElement('button');
+            btn.textContent = '???';
+            btn.className = 'absolute px-3.5 py-2 rounded border border-rose-500 bg-rose-500/25 text-white text-xs font-bold tracking-widest shadow-[0_0_20px_rgba(225,29,72,0.7)] animate-pulse';
+            btn.style.left = `${Math.random() * 76 + 5}%`;
+            btn.style.top = `${Math.random() * 70 + 10}%`;
+            btn.onclick = () => {
+                if (!barrierActive) return;
+                barrierScore++;
+                barrierNoise = Math.max(0, barrierNoise - 8);
+                document.getElementById('barrier-score').textContent = `${barrierScore} / ${barrierTarget}`;
+                document.getElementById('barrier-noise-fill').style.width = `${barrierNoise}%`;
+                btn.remove();
+                if (barrierScore >= barrierTarget) {
+                    barrierActive = false;
+                    clearInterval(barrierNoiseTimer);
+                    clearInterval(barrierSpawnTimer);
+                    document.getElementById('barrier-status').textContent = 'БАРЬЕР ПРОБИТ!';
+                    unlockReward('barrier');
+                }
+            };
+            arena.appendChild(btn);
+        }
+
+        // Init on load
+        window.addEventListener('DOMContentLoaded', () => {
+            renderTracklist();
+            loadRewards();
+            renderProtocolGrid();
+            startSectorGame();
+            startGlobalDateGlitch();
+        });
+    </script>
+</body>
+</html>
