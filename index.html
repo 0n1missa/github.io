@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1MISSA — Остров бесконечной паранойи</title>
+  <style>
+    :root {
+      --bg: #060608;
+      --bg-panel: #0d0d12;
+      --bg-card: #12121a;
+      --text: #e8e8ee;
+      --muted: #7a7a8c;
+      --accent: #ff2a4b;
+      --cyan: #00f0ff;
+      --border: rgba(255, 255, 255, 0.09);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* CRT / VHS Overlays */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.24) 3px,
+        rgba(0, 0, 0, 0.24) 4px
+      );
+      opacity: 0.55;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 901;
+      background: radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(6, 6, 8, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-artist {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--text);
+      text-shadow: 2px 0 var(--accent), -2px 0 var(--cyan);
+    }
+
+    .brand-sep { color: var(--muted); }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      color: var(--accent);
+      border: 1px solid rgba(255, 42, 75, 0.45);
+      padding: 2px 7px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(255, 42, 75, 0.12);
+      box-shadow: 0 0 14px rgba(255, 42, 75, 0.22);
+    }
+
+    /* Main Views */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 120px;
+    }
+
+    .view { display: none; animation: fadeIn 0.28s ease; }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+      min-height: 70vh;
+    }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; text-align: center; gap: 32px; }
+      .hero-actions { justify-content: center; }
+      .cover-wrap { margin: 0 auto; }
+    }
+
+    .hero-kicker {
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4.4vw, 3.3rem);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      text-shadow: 2px 0 rgba(255, 42, 75, 0.55), -2px 0 rgba(0, 240, 255, 0.45);
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 48ch;
+      margin-bottom: 24px;
+    }
+
+    .glitch-date {
+      display: inline-block;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      font-weight: 700;
+      text-shadow: 2px 0 var(--accent), -2px 0 rgba(0, 240, 255, 0.7);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-primary, .btn-secondary {
+      font-family: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 22px rgba(255, 42, 75, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* 3D Cover */
+    .cover-wrap {
+      perspective: 1000px;
+      width: min(390px, 86vw);
+      aspect-ratio: 1 / 1;
+      margin-left: auto;
+    }
+
+    .cover-card {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 42, 75, 0.18), transparent 62%),
+        linear-gradient(145deg, #111118 0%, #050507 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 0 45px rgba(255, 42, 75, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .cover-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 6px,
+        rgba(255, 255, 255, 0.02) 7px
+      );
+      pointer-events: none;
+    }
+
+    .cover-q {
+      font-size: clamp(7rem, 16vw, 11rem);
+      font-weight: 900;
+      line-height: 1;
+      color: #f3f3f7;
+      text-shadow: 5px 0 var(--accent), -5px 0 var(--cyan);
+      animation: qGlitch 3.2s infinite steps(2);
+      user-select: none;
+    }
+
+    @keyframes qGlitch {
+      0%, 88%, 100% { transform: translate(0, 0); opacity: 1; }
+      90% { transform: translate(-4px, 2px); opacity: 0.85; }
+      93% { transform: translate(5px, -2px); opacity: 0.9; }
+      96% { transform: translate(-2px, -3px); }
+    }
+
+    .cover-meta {
+      position: absolute;
+      bottom: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .cover-tag {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 0.18em;
+    }
+
+    /* Section Headers */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .section-sub { color: var(--muted); font-size: 0.84rem; margin-top: 4px; }
+
+    /* Tracklist */
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .track-item:hover {
+      border-color: var(--accent);
+      background: rgba(255, 42, 75, 0.08);
+      transform: translateX(3px);
+    }
+
+    .track-left { display: flex; align-items: center; gap: 12px; }
+    .track-num { color: var(--accent); font-size: 0.78rem; min-width: 24px; }
+    .track-name { font-size: 0.92rem; letter-spacing: 0.08em; }
+    .track-feat { color: var(--cyan); font-size: 0.76rem; margin-left: 6px; }
+    .track-lock { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em; }
+
+    /* Fullscreen Release Overlay */
+    #release-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      background: #030304;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #release-overlay.active { display: flex; }
+
+    .release-artist {
+      font-size: 1rem;
+      letter-spacing: 0.35em;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .release-big {
+      font-size: clamp(2.8rem, 11vw, 8.2rem);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #fff;
+      text-shadow: 5px 0 var(--accent), -5px 0 var(--cyan);
+      margin-bottom: 18px;
+      user-select: none;
+    }
+
+    .release-album {
+      font-size: 0.95rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 26px;
+    }
+
+    .vhs-timer {
+      font-size: 0.85rem;
+      color: var(--cyan);
+      letter-spacing: 0.18em;
+      margin-bottom: 36px;
+    }
+
+    /* Teaser / Promo Video */
+    .teaser-box {
+      position: relative;
+      background: #050507;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-width: 900px;
+      margin: 0 auto 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    #teaser-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .teaser-controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Games */
+    .games-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+
+    .diff-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .diff-label { font-size: 0.76rem; color: var(--muted); margin-right: 6px; text-transform: uppercase; }
+
+    .diff-btn {
+      font-family: inherit;
+      font-size: 0.74rem;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .diff-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .game-card.unlocked { border-color: rgba(0, 240, 255, 0.45); }
+
+    .game-badge {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .game-card.unlocked .game-badge { color: var(--cyan); }
+    .game-title { font-size: 1.05rem; letter-spacing: 0.04em; margin-top: 4px; }
+    .game-desc { font-size: 0.82rem; color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal {
+      width: min(680px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0d0d13;
+      border: 1px solid rgba(255, 42, 75, 0.5);
+      padding: 24px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9);
+      position: relative;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Memory Grid */
+    .seq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 280px;
+      margin: 18px auto;
+    }
+
+    .seq-pad {
+      height: 82px;
+      border: 1px solid var(--border);
+      background: #171722;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .seq-pad.lit {
+      background: var(--accent);
+      border-color: #fff;
+      box-shadow: 0 0 24px rgba(255, 42, 75, 0.75);
+    }
+
+    /* Radar Grid */
+    .radar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-width: 340px;
+      margin: 16px auto;
+    }
+
+    .radar-cell {
+      aspect-ratio: 1 / 1;
+      background: #14141e;
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .radar-cell.found { background: rgba(0, 240, 255, 0.22); border-color: var(--cyan); }
+    .radar-cell.miss { background: rgba(255, 42, 75, 0.16); border-color: rgba(255, 42, 75, 0.4); }
+
+    /* Noise Reaction */
+    .reaction-arena {
+      position: relative;
+      height: 220px;
+      background: #08080c;
+      border: 1px solid var(--border);
+      margin: 16px 0;
+      overflow: hidden;
+    }
+
+    .reaction-target {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 42, 75, 0.7);
+    }
+
+    /* Floating Audio Controller */
+    .audio-widget {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 700;
+      background: rgba(13, 13, 19, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      padding: 12px 14px;
+      width: min(300px, calc(100vw - 36px));
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .audio-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .audio-title { font-size: 0.74rem; letter-spacing: 0.08em; color: var(--text); }
+    .audio-bars { display: flex; align-items: flex-end; gap: 3px; height: 14px; }
+    .audio-bar {
+      width: 3px;
+      height: 4px;
+      background: var(--accent);
+      transition: height 0.18s ease;
+    }
+    .audio-playing .audio-bar { animation: barBounce 0.6s infinite alternate ease-in-out; }
+    .audio-playing .audio-bar:nth-child(2) { animation-delay: 0.15s; }
+    .audio-playing .audio-bar:nth-child(3) { animation-delay: 0.3s; }
+    .audio-playing .audio-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes barBounce {
+      from { height: 3px; }
+      to { height: 14px; }
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .audio-btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+    }
+
+    .audio-select {
+      flex: 1;
+      background: #08080c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.7rem;
+      padding: 4px;
+    }
+
+    .audio-vol { width: 64px; accent-color: var(--accent); }
+
+    .archive-item {
+      border: 1px solid var(--border);
+      background: #12121a;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .archive-item h4 { color: var(--cyan); font-size: 0.88rem; margin-bottom: 6px; letter-spacing: 0.08em; }
+    .archive-item p, .archive-item li { font-size: 0.82rem; color: var(--text); }
+    .archive-item ul { padding-left: 18px; margin-top: 6px; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      padding: 20px 16px 96px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <header>
+    <div class="brand" onclick="switchView('home')">
+      <span class="brand-artist">1MISSA</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-badge">ARCHIVE // 2027</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-view="home" onclick="switchView('home')">Главная</button>
+      <button class="nav-btn" data-view="tracks" onclick="switchView('tracks')">Треклист (20)</button>
+      <button class="nav-btn" onclick="openReleaseOverlay()">Дата выхода</button>
+      <button class="nav-btn" data-view="teaser" onclick="switchView('teaser')">Тизер</button>
+      <button class="nav-btn" data-view="games" onclick="switchView('games')">Мини-игры</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div>
+          <div class="hero-kicker">1MISSA ПРЕДСТАВЛЯЕТ</div>
+          <h1 class="hero-title">Остров бесконечной паранойи</h1>
+          <p class="hero-sub">
+            Засекреченный аудиоархив из 20 композиций. Дата рассекречивания:
+            <span class="glitch-date js-glitch-date">XX.XX.2027</span>.
+            Пройди архивные испытания, чтобы открыть секретные материалы альбома.
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="switchView('teaser')">▶ Промо-ролик</button>
+            <button class="btn-secondary" onclick="switchView('tracks')">Треклист (20)</button>
+            <button class="btn-secondary" onclick="switchView('games')">Мини-игры</button>
+            <button class="btn-secondary" onclick="openReleaseOverlay()">XX.XX.2027</button>
+          </div>
+        </div>
+
+        <div class="cover-wrap" id="coverWrap">
+          <div class="cover-card" id="coverCard" onclick="openReleaseOverlay()">
+            <span class="cover-tag">1MISSA // REC</span>
+            <div class="cover-q">?</div>
+            <div class="cover-meta">
+              <span>20 TRACKS</span>
+              <span class="js-glitch-date">XX.XX.2027</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRACKLIST -->
+    <section id="view-tracks" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Треклист альбома</h2>
+          <p class="section-sub">20 зашифрованных файлов. Наведи для попытки дешифровки.</p>
+        </div>
+        <span class="brand-badge">STATUS: CLASSIFIED</span>
+      </div>
+      <div class="track-grid" id="trackGrid"></div>
+    </section>
+
+    <!-- TEASER / PROMO VIDEO -->
+    <section id="view-teaser" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Промо-ролик</h2>
+          <p class="section-sub">VHS-тизер: 1MISSA — «Остров бесконечной паранойи»</p>
+        </div>
+        <span class="brand-badge">VHS // 1000108920.png</span>
+      </div>
+
+      <div class="teaser-box">
+        <canvas id="teaser-canvas" width="960" height="540"></canvas>
+      </div>
+
+      <div class="teaser-controls">
+        <button class="btn-primary" onclick="restartTeaser()">↻ Запустить тизер заново</button>
+        <button class="btn-secondary" onclick="toggleTeaserPause()" id="teaserPauseBtn">Пауза</button>
+        <button class="btn-secondary" onclick="openReleaseOverlay()">Дата выхода на весь экран</button>
+      </div>
+    </section>
+
+    <!-- GAMES -->
+    <section id="view-games" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Архивные миссии</h2>
+          <p class="section-sub">Проходи испытания на любой сложности и открывай секретные данные об альбоме.</p>
+        </div>
+        <button class="btn-primary" onclick="openArchiveModal()">Секретный архив (<span id="secretCount">0</span> / 4)</button>
+      </div>
+
+      <div class="games-toolbar">
+        <div class="diff-group">
+          <span class="diff-label">Сложность:</span>
+          <button class="diff-btn active" data-diff="easy" onclick="setDifficulty('easy')">Легкий</button>
+          <button class="diff-btn" data-diff="medium" onclick="setDifficulty('medium')">Средний</button>
+          <button class="diff-btn" data-diff="nightmare" onclick="setDifficulty('nightmare')">Кошмар</button>
+        </div>
+        <div style="font-size:0.78rem; color:var(--muted);">
+          Открыто секретов: <strong style="color:var(--cyan);" id="secretCountBar">0 / 4</strong>
+        </div>
+      </div>
+
+      <div class="games-grid" id="gamesGrid"></div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN RELEASE DATE -->
+  <div id="release-overlay">
+    <div class="release-artist">1MISSA</div>
+    <div class="release-big js-glitch-date">XX.XX.2027</div>
+    <div class="release-album">Остров бесконечной паранойи</div>
+    <div class="vhs-timer" id="vhsTimer">REC ● 00:00:00:00</div>
+    <button class="btn-secondary" onclick="closeReleaseOverlay()">← Вернуться в архив</button>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle" style="font-size:1rem; letter-spacing:0.1em; text-transform:uppercase;"></h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING DARK AMBIENT PLAYER -->
+  <div class="audio-widget" id="audioWidget">
+    <div class="audio-top">
+      <span class="audio-title" id="audioStatus">DARK AMBIENT // OFF</span>
+      <div class="audio-bars">
+        <div class="audio-bar"></div>
+        <div class="audio-bar"></div>
+        <div class="audio-bar"></div>
+        <div class="audio-bar"></div>
+      </div>
+    </div>
+    <div class="audio-controls">
+      <button class="audio-btn" id="audioPlayBtn" onclick="toggleAmbient()">PLAY</button>
+      <select class="audio-select" id="audioTrackSelect" onchange="changeAmbientTrack(this.value)">
+        <option value="lighthouse">01. Маяк (Dark Drone)</option>
+        <option value="waltz">02. Бальный зал (Eerie Waltz)</option>
+        <option value="archive">03. Шум архива (VHS Tension)</option>
+      </select>
+      <input class="audio-vol" type="range" min="0" max="1" step="0.02" value="0.35" oninput="setAmbientVolume(this.value)" />
+    </div>
+  </div>
+
+  <footer>
+    © 2026–2027 1MISSA — «Остров бесконечной паранойи». Все сигналы засекречены.
+  </footer>
+
+  <script>
+    // ---------- VIEW NAVIGATION ----------
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn[data-view]').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewId);
+      });
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+      if (viewId === 'teaser') restartTeaser();
+    }
+
+    // ---------- 3D COVER TILT ----------
+    const coverWrap = document.getElementById('coverWrap');
+    const coverCard = document.getElementById('coverCard');
+    if (coverWrap && coverCard) {
+      coverWrap.addEventListener('mousemove', (e) => {
+        const rect = coverWrap.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        coverCard.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg)`;
+      });
+      coverWrap.addEventListener('mouseleave', () => {
+        coverCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
+      });
+    }
+
+    // ---------- GLITCHING RELEASE DATE ----------
+    function randomDigitStr() {
+      const r = () => Math.floor(Math.random() * 10);
+      const day = `${Math.floor(Math.random() * 3)}${r()}`;
+      const mon = `${Math.floor(Math.random() * 2)}${r()}`;
+      const yr = `20${Math.floor(Math.random() * 3)}${r()}`;
+      return `${day}.${mon}.${yr}`;
+    }
+
+    let currentGlitchDate = 'XX.XX.2027';
+    function tickGlitchDate() {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        currentGlitchDate = 'XX.XX.2027';
+      } else if (roll < 0.78) {
+        currentGlitchDate = randomDigitStr();
+      } else {
+        const d = Math.random() < 0.5 ? 'XX' : `${Math.floor(Math.random()*9)}${Math.floor(Math.random()*9)}`;
+        const m = Math.random() < 0.5 ? 'XX' : `${Math.floor(Math.random()*9)}${Math.floor(Math.random()*9)}`;
+        currentGlitchDate = `${d}.${m}.2027`;
+      }
+      document.querySelectorAll('.js-glitch-date').forEach(el => {
+        el.textContent = currentGlitchDate;
+      });
+    }
+    setInterval(tickGlitchDate, 170);
+
+    // ---------- FULLSCREEN RELEASE OVERLAY ----------
+    const releaseOverlay = document.getElementById('release-overlay');
+    let vhsStart = Date.now();
+    function openReleaseOverlay() {
+      releaseOverlay.classList.add('active');
+      vhsStart = Date.now();
+    }
+    function closeReleaseOverlay() {
+      releaseOverlay.classList.remove('active');
+    }
+    setInterval(() => {
+      const elapsed = Date.now() - vhsStart;
+      const cs = Math.floor((elapsed % 1000) / 10).toString().padStart(2, '0');
+      const s = Math.floor((elapsed / 1000) % 60).toString().padStart(2, '0');
+      const m = Math.floor((elapsed / 60000) % 60).toString().padStart(2, '0');
+      const h = Math.floor(elapsed / 3600000).toString().padStart(2, '0');
+      document.getElementById('vhsTimer').textContent = `REC ● ${h}:${m}:${s}:${cs}`;
+    }, 60);
+
+    // ---------- TRACKLIST (20 TRACKS) ----------
+    const featTracks = new Set([4, 7, 11, 14, 18, 20]);
+    const trackGrid = document.getElementById('trackGrid');
+    const glitchChars = '!@#$%^&*?/\\01X';
+    for (let i = 1; i <= 20; i++) {
+      const num = String(i).padStart(2, '0');
+      const hasFeat = featTracks.has(i);
+      const item = document.createElement('div');
+      item.className = 'track-item';
+      item.innerHTML = `
+        <div class="track-left">
+          <span class="track-num">${num}</span>
+          <span class="track-name" data-orig="???">???</span>
+          ${hasFeat ? '<span class="track-feat">feat. ???</span>' : ''}
+        </div>
+        <span class="track-lock">LOCKED</span>
+      `;
+      const nameEl = item.querySelector('.track-name');
+      let timer = null;
+      item.addEventListener('mouseenter', () => {
+        clearInterval(timer);
+        timer = setInterval(() => {
+          nameEl.textContent = Array.from({ length: 3 }, () => glitchChars[Math.floor(Math.random() * glitchChars.length)]).join('');
+        }, 60);
+      });
+      item.addEventListener('mouseleave', () => {
+        clearInterval(timer);
+        nameEl.textContent = '???';
+      });
+      item.addEventListener('click', () => {
+        openModal(`ТРЕК ${num}`, `
+          <p style="color:var(--accent); font-weight:700; letter-spacing:0.12em; margin-bottom:10px;">ДОСТУП ЗАКРЫТ</p>
+          <p style="color:var(--muted); font-size:0.86rem;">
+            Файл <strong>TRACK_${num}${hasFeat ? '_FEAT_UNKNOWN' : ''}.wav</strong> зашифрован.
+            Предполагаемая дата рассекречивания: <span class="glitch-date js-glitch-date">${currentGlitchDate}</span>.
+          </p>
+        `);
+      });
+      trackGrid.appendChild(item);
+    }
+
+    // ---------- MODAL HELPERS ----------
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    function openModal(title, html) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = html;
+      modalBackdrop.classList.add('active');
+    }
+    function closeModal() {
+      modalBackdrop.classList.remove('active');
+      if (activeGameCleanup) { activeGameCleanup(); activeGameCleanup = null; }
+    }
+    let activeGameCleanup = null;
+
+    // ---------- SECRETS & DIFFICULTY ----------
+    const STORAGE_KEY = '1missa_island_secrets_v2';
+    let difficulty = 'easy';
+    let unlocked = {};
+    try { unlocked = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { unlocked = {}; }
+
+    function saveSecrets() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked)); } catch (e) {}
+      const count = Object.keys(unlocked).filter(k => unlocked[k]).length;
+      document.getElementById('secretCount').textContent = count;
+      document.getElementById('secretCountBar').textContent = `${count} / 4`;
+      renderGames();
+    }
+
+    function unlockSecret(id, title, bodyHtml) {
+      unlocked[id] = true;
+      saveSecrets();
+      openModal(`СЕКРЕТ ОТКРЫТ: ${title}`, `
+        <p style="color:var(--cyan); font-size:0.8rem; margin-bottom:12px;">ФАЙЛ СОХРАНЁН В «СЕКРЕТНЫЙ АРХИВ»</p>
+        ${bodyHtml}
+      `);
+    }
+
+    function setDifficulty(diff) {
+      difficulty = diff;
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+    }
+
+    const GAMES = [
+      {
+        id: 'credits',
+        title: '1. Дешифровка протокола',
+        desc: 'Запомни последовательность сигналов. Награда: досье создателей альбома.',
+        start: startMemoryGame
+      },
+      {
+        id: 'waltz',
+        title: '2. Ритм пустого зала',
+        desc: 'Нажимай в такт вальса 1-2-3. Награда: скрытая записка о вальсе.',
+        start: startWaltzGame
+      },
+      {
+        id: 'map',
+        title: '3. Сектор поиска',
+        desc: 'Найди маяки на радаре до конца попыток. Награда: карта острова.',
+        start: startRadarGame
+      },
+      {
+        id: 'teaser',
+        title: '4. Шумовой барьер',
+        desc: 'Порази движущиеся помехи на время. Награда: промо-ролик альбома.',
+        start: startReactionGame
+      }
+    ];
+
+    function renderGames() {
+      const grid = document.getElementById('gamesGrid');
+      grid.innerHTML = '';
+      GAMES.forEach(g => {
+        const isDone = !!unlocked[g.id];
+        const card = document.createElement('div');
+        card.className = 'game-card' + (isDone ? ' unlocked' : '');
+        card.innerHTML = `
+          <div>
+            <div class="game-badge">${isDone ? '✓ РАССЕКРЕЧЕНО' : '● ЗАШИФРОВАНО'}</div>
+            <div class="game-title">${g.title}</div>
+            <p class="game-desc" style="margin-top:8px;">${g.desc}</p>
+          </div>
+          <button class="${isDone ? 'btn-secondary' : 'btn-primary'}" style="width:100%;">
+            ${isDone ? 'Сыграть снова' : 'Запустить'}
+          </button>
+        `;
+        card.querySelector('button').onclick = g.start;
+        grid.appendChild(card);
+      });
+    }
+
+    // Secret Contents
+    const SECRET_HTML = {
+      credits: `
+        <div class="archive-item">
+          <h4>ДОСЬЕ: УЧАСТНИКИ СОЗДАНИЯ АЛЬБОМА</h4>
+          <ul>
+            <li><strong>1MISSA</strong> — основной артист, вокал, концепция острова</li>
+            <li><strong>dj maag</strong> — продюсирование, аранжировки, атмосфера</li>
+            <li><strong>17blessine</strong> — продакшн, саунд-дизайн</li>
+            <li><strong>WAKE UP F1LTHY</strong> — продакшн / продакшн-тэг</li>
+          </ul>
+        </div>`,
+      waltz: `
+        <div class="archive-item">
+          <h4>АРХИВНАЯ ЗАПИСКА #02</h4>
+          <p style="font-size:1.05rem; letter-spacing:0.06em; color:var(--accent);">
+            «Вальс который так и никто не станцевал))))»
+          </p>
+        </div>`,
+      map: `
+        <div class="archive-item">
+          <h4>КАРТА ОСТРОВА БЕСКОНЕЧНОЙ ПАРАНОЙИ</h4>
+          <svg viewBox="0 0 420 220" style="width:100%; background:#07070b; border:1px solid var(--border); margin-top:8px;">
+            <path d="M55,130 Q90,45 190,40 T335,85 Q380,145 310,185 T120,190 Q45,175 55,130 Z" fill="#13131d" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="115" cy="105" r="6" fill="#ff2a4b"/><text x="126" y="109" fill="#e8e8ee" font-size="11" font-family="monospace">Маяк 1MISSA</text>
+            <circle cx="235" cy="80" r="6" fill="#00f0ff"/><text x="246" y="84" fill="#e8e8ee" font-size="11" font-family="monospace">Бальный зал</text>
+            <circle cx="265" cy="150" r="6" fill="#ff2a4b"/><text x="170" y="168" fill="#e8e8ee" font-size="11" font-family="monospace">Заброшенная студия</text>
+            <circle cx="110" cy="160" r="5" fill="#7a7a8c"/><text x="65" y="182" fill="#7a7a8c" font-size="10" font-family="monospace">Зона отчуждения</text>
+          </svg>
+        </div>`,
+      teaser: `
+        <div class="archive-item">
+          <h4>ПРОМО-РОЛИК ОТКРЫТ</h4>
+          <p>VHS-тизер <strong>1MISSA — «Остров бесконечной паранойи»</strong> доступен во вкладке «Тизер».</p>
+          <button class="btn-primary" style="margin-top:10px;" onclick="closeModal(); switchView('teaser');">▶ Открыть тизер</button>
+        </div>`
+    };
+
+    function openArchiveModal() {
+      const keys = ['credits', 'waltz', 'map', 'teaser'];
+      const html = keys.map(k => unlocked[k]
+        ? SECRET_HTML[k]
+        : `<div class="archive-item"><h4 style="color:var(--muted);">СЕКРЕТ ЗАБЛОКИРОВАН</h4><p style="color:var(--muted);">Пройди соответствующую мини-игру.</p></div>`
+      ).join('');
+      openModal('Секретный архив', html);
+    }
+
+    // ---------- GAME 1: MEMORY ----------
+    function startMemoryGame() {
+      const len = difficulty === 'easy' ? 3 : difficulty === 'medium' ? 4 : 6;
+      const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
+      let input = [];
+      let locked = true;
+      openModal('Дешифровка протокола', `
+        <p style="font-size:0.84rem; color:var(--muted);">Повтори последовательность (${len} сигнал(ов)).</p>
+        <div class="seq-grid">
+          <button class="seq-pad" data-i="0">01</button>
+          <button class="seq-pad" data-i="1">02</button>
+          <button class="seq-pad" data-i="2">03</button>
+          <button class="seq-pad" data-i="3">04</button>
+        </div>
+        <p id="seqStatus" style="text-align:center; font-size:0.82rem; color:var(--cyan);">Запоминай...</p>
+      `);
+      const pads = Array.from(document.querySelectorAll('.seq-pad'));
+      const status = document.getElementById('seqStatus');
+      seq.forEach((p, idx) => {
+        setTimeout(() => {
+          pads[p].classList.add('lit');
+          setTimeout(() => pads[p].classList.remove('lit'), 320);
+          if (idx === seq.length - 1) {
+            setTimeout(() => { locked = false; status.textContent = 'Твой ход!'; }, 420);
+          }
+        }, 500 + idx * 560);
+      });
+      pads.forEach(pad => {
+        pad.onclick = () => {
+          if (locked) return;
+          const idx = Number(pad.dataset.i);
+          pad.classList.add('lit');
+          setTimeout(() => pad.classList.remove('lit'), 180);
+          input.push(idx);
+          const pos = input.length - 1;
+          if (input[pos] !== seq[pos]) {
+            locked = true;
+            status.style.color = 'var(--accent)';
+            status.textContent = 'Ошибка сигнала! Попробуй снова.';
+          } else if (input.length === seq.length) {
+            locked = true;
+            unlockSecret('credits', 'Создатели альбома', SECRET_HTML.credits);
+          }
+        };
+      });
+    }
+
+    // ---------- GAME 2: WALTZ RHYTHM ----------
+    function startWaltzGame() {
+      const targetHits = difficulty === 'easy' ? 3 : difficulty === 'medium' ? 6 : 9;
+      const bpmMs = difficulty === 'easy' ? 700 : difficulty === 'medium' ? 540 : 420;
+      let beat = 0, hits = 0;
+      openModal('Ритм пустого зала', `
+        <p style="font-size:0.84rem; color:var(--muted);">Нажимай кнопку (или пробел) строго на счёт <strong>1</strong>. Нужно попаданий: ${targetHits}.</p>
+        <div style="text-align:center; margin:24px 0;">
+          <div id="waltzBeat" style="font-size:3.5rem; font-weight:900; color:var(--cyan);">1</div>
+          <div id="waltzScore" style="font-size:0.84rem; color:var(--muted); margin-top:8px;">Попаданий: 0 / ${targetHits}</div>
+        </div>
+        <button class="btn-primary" style="width:100%;" id="waltzBtn">ШАГ (СЧЁТ 1)</button>
+      `);
+      const beatEl = document.getElementById('waltzBeat');
+      const scoreEl = document.getElementById('waltzScore');
+      const btn = document.getElementById('waltzBtn');
+      const iv = setInterval(() => {
+        beat = (beat % 3) + 1;
+        beatEl.textContent = beat;
+        beatEl.style.color = beat === 1 ? 'var(--accent)' : 'var(--muted)';
+      }, bpmMs);
+      const trigger = () => {
+        if (beat === 1) {
+          hits++;
+          scoreEl.textContent = `Попаданий: ${hits} / ${targetHits}`;
+          if (hits >= targetHits) {
+            clearInterval(iv);
+            document.removeEventListener('keydown', onKey);
+            unlockSecret('waltz', 'Вальс', SECRET_HTML.waltz);
+          }
+        } else {
+          hits = Math.max(0, hits - 1);
+          scoreEl.textContent = `Мимо! Попаданий: ${hits} / ${targetHits}`;
+        }
+      };
+      const onKey = (e) => { if (e.code === 'Space') { e.preventDefault(); trigger(); } };
+      btn.onclick = trigger;
+      document.addEventListener('keydown', onKey);
+      activeGameCleanup = () => { clearInterval(iv); document.removeEventListener('keydown', onKey); };
+    }
+
+    // ---------- GAME 3: RADAR ----------
+    function startRadarGame() {
+      const totalTargets = 3;
+      const maxTries = difficulty === 'easy' ? 14 : difficulty === 'medium' ? 10 : 7;
+      const targets = new Set();
+      while (targets.size < totalTargets) targets.add(Math.floor(Math.random() * 25));
+      let found = 0, tries = maxTries;
+      openModal('Сектор поиска', `
+        <p style="font-size:0.84rem; color:var(--muted);">Найди 3 маяка на сетке 5×5.</p>
+        <div id="radarInfo" style="text-align:center; font-size:0.82rem; color:var(--cyan); margin-top:8px;">
+          Найдено: 0 / ${totalTargets} | Попыток: ${tries}
+        </div>
+        <div class="radar-grid" id="radarGrid"></div>
+      `);
+      const grid = document.getElementById('radarGrid');
+      const info = document.getElementById('radarInfo');
+      for (let i = 0; i < 25; i++) {
+        const cell = document.createElement('button');
+        cell.className = 'radar-cell';
+        cell.textContent = '·';
+        cell.onclick = () => {
+          if (cell.disabled || tries <= 0) return;
+          cell.disabled = true;
+          tries--;
+          if (targets.has(i)) {
+            cell.classList.add('found');
+            cell.textContent = '◈';
+            found++;
+          } else {
+            cell.classList.add('miss');
+            cell.textContent = '×';
+          }
+          info.textContent = `Найдено: ${found} / ${totalTargets} | Попыток: ${tries}`;
+          if (found >= totalTargets) {
+            unlockSecret('map', 'Карта острова', SECRET_HTML.map);
+          } else if (tries <= 0) {
+            info.style.color = 'var(--accent)';
+            info.textContent = 'Сигнал потерян! Попробуй снова.';
+          }
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    // ---------- GAME 4: REACTION ----------
+    function startReactionGame() {
+      const need = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 6 : 9;
+      let score = 0;
+      openModal('Шумовой барьер', `
+        <p style="font-size:0.84rem; color:var(--muted);">Порази ${need} красных помех в арене.</p>
+        <div id="reactInfo" style="text-align:center; font-size:0.82rem; color:var(--cyan); margin-top:6px;">Счёт: 0 / ${need}</div>
+        <div class="reaction-arena" id="reactArena"></div>
+      `);
+      const arena = document.getElementById('reactArena');
+      const info = document.getElementById('reactInfo');
+      const spawn = () => {
+        arena.innerHTML = '';
+        const dot = document.createElement('div');
+        dot.className = 'reaction-target';
+        dot.style.left = Math.random() * (arena.clientWidth - 52) + 4 + 'px';
+        dot.style.top = Math.random() * (arena.clientHeight - 52) + 4 + 'px';
+        dot.onclick = () => {
+          score++;
+          info.textContent = `Счёт: ${score} / ${need}`;
+          if (score >= need) {
+            unlockSecret('teaser', 'Промо-ролик', SECRET_HTML.teaser);
+          } else {
+            spawn();
+          }
+        };
+        arena.appendChild(dot);
+      };
+      setTimeout(spawn, 80);
+    }
+
+    // ---------- VHS PROMO TEASER (WITH 1000108920.png) ----------
+    const canvas = document.getElementById('teaser-canvas');
+    const ctx = canvas.getContext('2d');
+    const teaserImg = new Image();
+    let imgLoaded = false;
+    teaserImg.onload = () => { imgLoaded = true; };
+    teaserImg.src = '1000108920.png';
+
+    let teaserStart = performance.now();
+    let teaserPaused = false;
+    function restartTeaser() { teaserStart = performance.now(); teaserPaused = false; document.getElementById('teaserPauseBtn').textContent = 'Пауза'; }
+    function toggleTeaserPause() { teaserPaused = !teaserPaused; document.getElementById('teaserPauseBtn').textContent = teaserPaused ? 'Продолжить' : 'Пауза'; }
+
+    function drawTeaser(now) {
+      requestAnimationFrame(drawTeaser);
+      if (teaserPaused || !document.getElementById('view-teaser').classList.contains('active')) return;
+      const t = ((now - teaserStart) / 1000) % 14;
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = '#050507';
+      ctx.fillRect(0, 0, w, h);
+
+      // Background photo with Ken Burns zoom + moody grade
+      if (imgLoaded) {
+        const scale = 1.04 + (t / 14) * 0.14;
+        const dw = w * scale, dh = h * scale;
+        ctx.save();
+        ctx.globalAlpha = 0.52;
+        ctx.filter = 'contrast(1.2) saturate(0.75) brightness(0.78)';
+        ctx.drawImage(teaserImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.restore();
+      } else {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * 0.6);
+        g.addColorStop(0, 'rgba(255,42,75,0.22)');
+        g.addColorStop(1, '#040406');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Vignette overlay
+      const vg = ctx.createRadialGradient(w/2, h/2, 120, w/2, h/2, w*0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0.12)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.88)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Random VHS glitch slices
+      if (Math.random() < 0.28) {
+        const sy = Math.random() * h;
+        const sh = 6 + Math.random() * 24;
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,42,75,0.18)' : 'rgba(0,240,255,0.16)';
+        ctx.fillRect(0, sy, w, sh);
+      }
+
+      // Text timeline
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const drawGlitchText = (txt, y, size, color = '#ffffff') => {
+        ctx.font = `900 ${size}px monospace`;
+        ctx.fillStyle = 'rgba(255,42,75,0.75)';
+        ctx.fillText(txt, w / 2 + (Math.random() < 0.2 ? 6 : 3), y);
+        ctx.fillStyle = 'rgba(0,240,255,0.7)';
+        ctx.fillText(txt, w / 2 - (Math.random() < 0.2 ? 6 : 3), y);
+        ctx.fillStyle = color;
+        ctx.fillText(txt, w / 2, y);
+      };
+
+      if (t < 3.2) {
+        drawGlitchText('1MISSA', h / 2, 84);
+      } else if (t < 7.2) {
+        drawGlitchText('ОСТРОВ', h / 2 - 36, 62);
+        drawGlitchText('БЕСКОНЕЧНОЙ ПАРАНОЙИ', h / 2 + 34, 42);
+      } else if (t < 10.6) {
+        drawGlitchText('PROD. BY', h / 2 - 48, 28, '#ff2a4b');
+        drawGlitchText('dj maag  •  17blessine  •  WAKE UP F1LTHY', h / 2 + 12, 26);
+      } else {
+        drawGlitchText(currentGlitchDate, h / 2 - 12, 76, '#00f0ff');
+        ctx.font = '700 20px monospace';
+        ctx.fillStyle = '#e8e8ee';
+        ctx.fillText('1MISSA // ОСТРОВ БЕСКОНЕЧНОЙ ПАРАНОЙИ', w / 2, h / 2 + 54);
+      }
+
+      // Corner VHS HUD
+      ctx.textAlign = 'left';
+      ctx.font = '700 15px monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillText('PLAY ▶  VHS_1000108920', 22, 30);
+    }
+    requestAnimationFrame(drawTeaser);
+
+    // ---------- DARK AMBIENT ENGINE (WEB AUDIO API) ----------
+    let audioCtx = null, masterGain = null, ambientTimer = null;
+    let ambientPlaying = false, ambientMode = 'lighthouse', ambientVol = 0.35;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = ambientVol;
+      masterGain.connect(audioCtx.destination);
+    }
+
+    function playDroneTone(freq, dur, type = 'sawtooth', gainAmt = 0.08) {
+      if (!audioCtx || !ambientPlaying) return;
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      filter.type = 'lowpass';
+      filter.frequency.value = ambientMode === 'archive' ? 420 : 280;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(gainAmt, audioCtx.currentTime + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(filter).connect(g).connect(masterGain);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.1);
+    }
+
+    function startAmbientLoop() {
+      clearInterval(ambientTimer);
+      const step = () => {
+        if (!ambientPlaying) return;
+        if (ambientMode === 'lighthouse') {
+          playDroneTone(55, 3.2, 'sawtooth', 0.14);
+          playDroneTone(82.4, 2.8, 'triangle', 0.06);
+        } else if (ambientMode === 'waltz') {
+          const notes = [110, 130.8, 164.8, 123.5];
+          playDroneTone(notes[Math.floor(Math.random() * notes.length)], 1.6, 'sine', 0.12);
+          playDroneTone(55, 2.2, 'triangle', 0.1);
+        } else {
+          playDroneTone(48 + Math.random() * 14, 1.8, 'sawtooth', 0.1);
+          playDroneTone(220 + Math.random() * 90, 0.7, 'sine', 0.03);
+        }
+      };
+      step();
+      ambientTimer = setInterval(step, 1800);
+    }
+
+    function toggleAmbient() {
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ambientPlaying = !ambientPlaying;
+      document.getElementById('audioPlayBtn').textContent = ambientPlaying ? 'STOP' : 'PLAY';
+      document.getElementById('audioStatus').textContent = ambientPlaying ? 'DARK AMBIENT // ON' : 'DARK AMBIENT // OFF';
+      document.getElementById('audioWidget').classList.toggle('audio-playing', ambientPlaying);
+      if (ambientPlaying) startAmbientLoop();
+      else clearInterval(ambientTimer);
+    }
+
+    function changeAmbientTrack(val) {
+      ambientMode = val;
+      if (ambientPlaying) startAmbientLoop();
+    }
+
+    function setAmbientVolume(val) {
+      ambientVol = parseFloat(val);
+      if (masterGain) masterGain.gain.value = ambientVol;
+    }
+
+    // Init
+    saveSecrets();
+  </script>
+</body>
+</html>
